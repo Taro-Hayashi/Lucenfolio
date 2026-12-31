@@ -1,5 +1,8 @@
 # Lucenfolio
 
+クラシックな2ペインのファイラーです。
+背景透過やテーマカラーの設定が可能です。
+
 <p align="center">
   <a href="docs/screenshots/05-stacked.png"><img src="docs/screenshots/05-stacked.png" width="49%" alt=""></a>
   <a href="docs/screenshots/02-settings.png"><img src="docs/screenshots/02-settings.png" width="49%" alt=""></a>
