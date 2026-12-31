@@ -2,10 +2,6 @@
 
 Lucenfolio は、背景の透け方と色を調整できる Mac 用のファイルブラウザです。ウインドウを上下または左右に分割して、2つのフォルダを同時に開けます。
 
-<p align="center">
-  <a href="docs/screenshots/03-transparency.png"><img src="docs/screenshots/03-transparency.png" width="672" alt="海の壁紙が透けるウインドウ。上のペインはリスト表示、下のペインは写真のサムネイルが並ぶアイコン表示"></a>
-</p>
-
 ## 画面の分割と外観の設定
 
 | 2つのフォルダを並べる | 背景の透け方と色を変える |
