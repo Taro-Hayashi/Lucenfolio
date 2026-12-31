@@ -9,7 +9,7 @@ struct ItemNameView: View {
     var body: some View {
         @Bindable var model = model
         if model.renaming == item.url {
-            TextField("名前", text: $model.renameText)
+            TextField(localized("column.name"), text: $model.renameText)
                 .textFieldStyle(.roundedBorder)
                 .focused($focused)
                 .onAppear { model.renameText = item.url.lastPathComponent; focused = true }
@@ -242,21 +242,21 @@ struct SelectionMenu: View {
     let model: BrowserModel
 
     var body: some View {
-        Button("開く") { run { model.openSelection() } }
+        Button(localized("menu.open")) { run { model.openSelection() } }
         if let folder = singleFolder {
-            Button("新規タブで開く") { model.openInNewTab?(folder) }
-            Button("サイドバーに追加") { SidebarStore.shared.addFavorite(folder) }
+            Button(localized("menu.openTab")) { model.openInNewTab?(folder) }
+            Button(localized("menu.addSidebar")) { SidebarStore.shared.addFavorite(folder) }
         }
         Button("Quick Look") { run { QuickLook.shared.toggle(model.selectedURLs) } }
         Divider()
-        Button("ゴミ箱に入れる") { run { model.trashSelection() } }
+        Button(localized("menu.trash")) { run { model.trashSelection() } }
         Divider()
-        Button("情報を見る") { run { model.showInfo() } }
-        Button("名称変更") { run { model.beginRename() } }
-        Button("圧縮") { run { model.compressSelection() } }
-        Button("複製") { run { model.duplicateSelection() } }
-        Button("コピー") { run { model.copySelection() } }
-        Button("Finderで表示") { run { model.revealInFinder() } }
+        Button(localized("menu.info")) { run { model.showInfo() } }
+        Button(localized("menu.rename")) { run { model.beginRename() } }
+        Button(localized("menu.compress")) { run { model.compressSelection() } }
+        Button(localized("menu.duplicate")) { run { model.duplicateSelection() } }
+        Button(localized("menu.copy")) { run { model.copySelection() } }
+        Button(localized("menu.reveal")) { run { model.revealInFinder() } }
     }
 
     /// 対象がフォルダ1件のときだけ、そのURL
@@ -278,9 +278,9 @@ struct BackgroundMenu: View {
     let model: BrowserModel
 
     var body: some View {
-        Button("新規フォルダ") { model.makeNewFolder() }
-        Button("ペースト") { model.paste(move: false) }.disabled(Pasteboard.read().isEmpty)
-        Button("情報を見る") { model.showFolderInfo() }
+        Button(localized("menu.newFolder")) { model.makeNewFolder() }
+        Button(localized("menu.paste")) { model.paste(move: false) }.disabled(Pasteboard.read().isEmpty)
+        Button(localized("menu.info")) { model.showFolderInfo() }
         Divider()
         SortMenu(model: model)
     }
@@ -291,16 +291,16 @@ struct SortMenu: View {
     let model: BrowserModel
 
     var body: some View {
-        Picker("並べ替え", selection: Binding(
+        Picker(localized("menu.sort"), selection: Binding(
             get: { model.sortKey }, set: { model.setSort(key: $0) }
         )) {
             ForEach(SortKey.allCases, id: \.self) { Text($0.title).tag($0) }
         }
-        Picker("順序", selection: Binding(
+        Picker(localized("menu.order"), selection: Binding(
             get: { model.ascending }, set: { model.setSort(ascending: $0) }
         )) {
-            Text("昇順").tag(true)
-            Text("降順").tag(false)
+            Text(localized("menu.ascending")).tag(true)
+            Text(localized("menu.descending")).tag(false)
         }
     }
 }

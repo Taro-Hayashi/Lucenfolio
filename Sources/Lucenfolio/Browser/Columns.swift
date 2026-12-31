@@ -6,14 +6,7 @@ enum Column: String, Codable, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: String {
-        switch self {
-        case .name: "名前"
-        case .modified: "変更日"
-        case .size: "サイズ"
-        case .kind: "種類"
-        }
-    }
+    var title: String { sortKey.title }
 
     var sortKey: SortKey {
         switch self {

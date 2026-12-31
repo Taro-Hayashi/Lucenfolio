@@ -26,6 +26,12 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 install -m 755 "$bin" "$app/Contents/MacOS/Lucenfolio"
 install -m 644 Info.plist "$app/Contents/Info.plist"
 install -m 644 Icon/Lucenfolio.icns Icon/LucenfolioLight.icns "$app/Contents/Resources/"
+for lang in en ja; do
+  strings="Sources/Lucenfolio/Resources/$lang.lproj/Localizable.strings"
+  plutil -lint "$strings"
+  install -d -m 755 "$app/Contents/Resources/$lang.lproj"
+  install -m 644 "$strings" "$app/Contents/Resources/$lang.lproj/"
+done
 chmod 755 "$app" "$app"/Contents{,/MacOS,/Resources}
 identity="$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' | sed -n '1p')"
 if [[ -n "$identity" ]]; then

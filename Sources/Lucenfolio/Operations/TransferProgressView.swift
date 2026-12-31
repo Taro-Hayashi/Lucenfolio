@@ -78,7 +78,7 @@ private struct TransferJobRow: View {
             }
             .buttonStyle(.plain)
             .disabled(job.isCancelling)
-            .help("キャンセル")
+            .help(localized("action.cancel"))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 7)

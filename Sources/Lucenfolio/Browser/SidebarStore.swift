@@ -124,7 +124,7 @@ final class SidebarStore {
             try NSWorkspace.shared.unmountAndEjectDevice(at: url)
         } catch {
             let alert = NSAlert()
-            alert.messageText = "「\(name)」を取り出せませんでした"
+            alert.messageText = localized("sidebar.ejectFailed", name)
             alert.informativeText = error.localizedDescription
             alert.runModal()
         }

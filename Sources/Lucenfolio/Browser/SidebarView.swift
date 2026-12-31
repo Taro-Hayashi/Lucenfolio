@@ -18,31 +18,31 @@ struct SidebarView: View {
         // List(.sidebar) は独自の背景を持つため、ScrollView で組んで本体と同じ透け方にする
         ScrollView {
             VStack(alignment: .leading, spacing: Self.spacing) {
-                header("よく使う項目").modifier(AddFavoriteDrop(store: store, targeted: $addTargeted))
+                header(localized("sidebar.favorites")).modifier(AddFavoriteDrop(store: store, targeted: $addTargeted))
                 ForEach(Array(store.favorites.enumerated()), id: \.element.id) { index, entry in
                     SidebarRow(url: entry.url, model: model, isCurrent: isCurrent(entry.url)) {
-                        Button("新規タブで開く") { model.openInNewTab?(entry.url) }
-                        Button("情報を見る") { ItemInfoPanel.shared.show([entry.url]) }
+                        Button(localized("menu.openTab")) { model.openInNewTab?(entry.url) }
+                        Button(localized("menu.info")) { ItemInfoPanel.shared.show([entry.url]) }
                         Divider()
-                        Button("サイドバーから削除") { store.removeFavorite(id: entry.id) }
+                        Button(localized("menu.removeSidebar")) { store.removeFavorite(id: entry.id) }
                     }
                     .modifier(reorder(.favorites, index: index, count: store.favorites.count))
                 }
                 // 一覧の直下にもフォルダを落としてお気に入りに追加できる
                 Color.clear.frame(height: 10).contentShape(Rectangle())
                     .modifier(AddFavoriteDrop(store: store, targeted: $addTargeted))
-                header("場所").contextMenu { volumeMenu }
+                header(localized("sidebar.locations")).contextMenu { volumeMenu }
                 ForEach(Array(store.volumes.enumerated()), id: \.element) { index, url in
                     let ejectable = SidebarStore.isEjectable(url)
                     SidebarRow(url: url, model: model, isCurrent: isCurrent(url),
                                onEject: ejectable ? { eject(url) } : nil) {
-                        Button("新規タブで開く") { model.openInNewTab?(url) }
-                        Button("情報を見る") { ItemInfoPanel.shared.show([url]) }
+                        Button(localized("menu.openTab")) { model.openInNewTab?(url) }
+                        Button(localized("menu.info")) { ItemInfoPanel.shared.show([url]) }
                         if ejectable {
-                            Button("\"\(FileManager.default.displayName(atPath: url.path))\" を取り出す") { eject(url) }
+                            Button(localized("sidebar.eject", FileManager.default.displayName(atPath: url.path))) { eject(url) }
                         }
                         Divider()
-                        Button("サイドバーから削除") { store.removeVolume(url) }
+                        Button(localized("menu.removeSidebar")) { store.removeVolume(url) }
                     }
                     .modifier(reorder(.volumes, index: index, count: store.volumes.count))
                 }
@@ -73,11 +73,11 @@ struct SidebarView: View {
 
     /// 「場所」の見出しの右クリック: 外したボリュームを戻す
     @ViewBuilder private var volumeMenu: some View {
-        Button("サーバへ接続…") { window.showingConnectServer = true }
+        Button(localized("menu.connect")) { window.showingConnectServer = true }
         if !store.hiddenVolumes.isEmpty {
             Divider()
             ForEach(store.hiddenVolumes, id: \.key) { volume in
-                Button("「\(volume.name)」を追加") { store.restoreVolume(key: volume.key) }
+                Button(localized("sidebar.add", volume.name)) { store.restoreVolume(key: volume.key) }
             }
         }
     }
@@ -154,7 +154,7 @@ private struct SidebarRow<Menu: View>: View {
                     Image(systemName: "eject.fill").font(.system(size: 10)).foregroundStyle(Theme.mutedControl)
                 }
                 .buttonStyle(.plain)
-                .help("\"\(FileManager.default.displayName(atPath: url.path))\" を取り出す")
+                .help(localized("sidebar.eject", FileManager.default.displayName(atPath: url.path)))
             }
         }
         .frame(height: SidebarView.rowHeight)

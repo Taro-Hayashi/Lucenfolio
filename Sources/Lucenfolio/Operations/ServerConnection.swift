@@ -59,7 +59,7 @@ final class ServerConnection {
     func mount(_ text: String, completion: @escaping @MainActor (String?) -> Void) {
         let string = Self.normalized(text)
         guard let url = URL(string: string), url.host != nil else {
-            completion("URL の形式が正しくありません（例: smb://server/share）")
+            completion(localized("server.invalid"))
             return
         }
         lastURL = string
@@ -75,10 +75,10 @@ final class ServerConnection {
 
     private static func message(for status: Int32) -> String {
         switch status {
-        case ECANCELED: "接続を取り消しました"
-        case EAUTH, EACCES: "認証に失敗しました"
-        case ENOENT, EHOSTUNREACH, ETIMEDOUT: "サーバに接続できませんでした"
-        default: "接続できませんでした（\(String(cString: strerror(status)))）"
+        case ECANCELED: localized("server.cancelled")
+        case EAUTH, EACCES: localized("server.authFailed")
+        case ENOENT, EHOSTUNREACH, ETIMEDOUT: localized("server.unreachable")
+        default: localized("server.failed", String(cString: strerror(status)))
         }
     }
 }

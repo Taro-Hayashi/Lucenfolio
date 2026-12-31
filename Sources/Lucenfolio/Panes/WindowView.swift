@@ -66,18 +66,18 @@ struct WindowView: View {
     private func toolbar(_ model: BrowserModel) -> some ToolbarContent {
         ToolbarItemGroup(placement: .navigation) {
             Button { model.goBack() } label: { Image(systemName: "chevron.left") }
-                .disabled(!model.canGoBack).help("戻る")
+                .disabled(!model.canGoBack).help(localized("menu.back"))
             Button { model.goForward() } label: { Image(systemName: "chevron.right") }
-                .disabled(!model.canGoForward).help("進む")
+                .disabled(!model.canGoForward).help(localized("menu.forward"))
         }
         ToolbarItemGroup {
-            Picker("表示", selection: Binding(get: { model.viewStyle }, set: { model.viewStyle = $0 })) {
+            Picker(localized("pane.view"), selection: Binding(get: { model.viewStyle }, set: { model.viewStyle = $0 })) {
                 Image(systemName: "list.bullet").tag(ViewStyle.list)
                 Image(systemName: "square.grid.2x2").tag(ViewStyle.icons)
             }
             .pickerStyle(.segmented)
             toolbarDivider
-            Picker("分割", selection: Binding(get: { window.layout }, set: { window.setLayout($0) })) {
+            Picker(localized("pane.split"), selection: Binding(get: { window.layout }, set: { window.setLayout($0) })) {
                 ForEach(PaneLayout.allCases) { layout in
                     Image(systemName: layout.symbol).tag(layout).help(layout.label)
                 }
@@ -89,11 +89,11 @@ struct WindowView: View {
                 HStack(spacing: 0) {
                     Button { model.makeNewFolder() } label: { Image(systemName: "folder.badge.plus") }
                         .frame(width: 37)
-                        .help("新規フォルダ")
+                        .help(localized("menu.newFolder"))
                     Button { model.trashSelection() } label: { Image(systemName: "trash") }
                         .frame(width: 37)
                         .disabled(model.selection.isEmpty)
-                        .help("ゴミ箱に入れる")
+                        .help(localized("menu.trash"))
                 }
             }
         }
@@ -115,16 +115,16 @@ private struct ConnectServerView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("サーバへ接続").font(.headline)
+            Text(localized("server.title")).font(.headline)
             TextField("smb://server/share", text: $text)
                 .textFieldStyle(.roundedBorder)
                 .onSubmit(connect)
-            Text("パスワードは接続時にmacOSの認証画面で入力してください。").font(.caption)
-            Text("よく使うサーバ").font(.caption).foregroundStyle(.secondary)
+            Text(localized("server.password")).font(.caption)
+            Text(localized("server.favorites")).font(.caption).foregroundStyle(.secondary)
             VStack(spacing: 0) {
                 List(servers.saved, id: \.self, selection: $selected) { url in
                     Text(url)
-                        .contextMenu { Button("削除") { servers.remove(url) } }
+                        .contextMenu { Button(localized("action.delete")) { servers.remove(url) } }
                 }
                 .listStyle(.bordered(alternatesRowBackgrounds: true))
                 .frame(height: 140)
@@ -134,7 +134,7 @@ private struct ConnectServerView: View {
                 // Finder と同じ「＋／−」の操作ボタン
                 HStack(spacing: 0) {
                     Button { servers.save(text) } label: { Image(systemName: "plus").frame(width: 22, height: 20) }
-                        .help("入力中のアドレスをよく使うサーバに追加")
+                        .help(localized("server.add"))
                         .disabled(ServerConnection.normalized(text).isEmpty
                                   || servers.saved.contains(ServerConnection.normalized(text)))
                     Divider().frame(height: 14)
@@ -142,7 +142,7 @@ private struct ConnectServerView: View {
                         if let selected { servers.remove(selected) }
                         selected = nil
                     } label: { Image(systemName: "minus").frame(width: 22, height: 20) }
-                        .help("選択したサーバを削除")
+                        .help(localized("server.remove"))
                         .disabled(selected == nil)
                 }
                 .buttonStyle(.borderless)
@@ -155,8 +155,8 @@ private struct ConnectServerView: View {
             HStack {
                 if connecting { ProgressView().controlSize(.small) }
                 Spacer()
-                Button("キャンセル") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("接続") { connect() }.keyboardShortcut(.defaultAction)
+                Button(localized("action.cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(localized("server.connect")) { connect() }.keyboardShortcut(.defaultAction)
                     .disabled(connecting || ServerConnection.normalized(text).isEmpty)
             }
         }
@@ -184,15 +184,15 @@ private struct GoToFolderView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("フォルダへ移動").font(.headline)
-            TextField("フォルダのパス", text: $text)
+            Text(localized("folder.go")).font(.headline)
+            TextField(localized("folder.path"), text: $text)
                 .textFieldStyle(.roundedBorder)
                 .onSubmit(go)
             if let error { Text(error).font(.caption).foregroundStyle(.red) }
             HStack {
                 Spacer()
-                Button("キャンセル") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("移動") { go() }.keyboardShortcut(.defaultAction)
+                Button(localized("action.cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(localized("menu.go")) { go() }.keyboardShortcut(.defaultAction)
                     .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
@@ -208,7 +208,7 @@ private struct GoToFolderView: View {
             : model.currentFolder.appending(path: expanded).standardizedFileURL
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), isDirectory.boolValue else {
-            error = "フォルダが見つかりません"
+            error = localized("folder.missing")
             return
         }
         model.go(to: url)

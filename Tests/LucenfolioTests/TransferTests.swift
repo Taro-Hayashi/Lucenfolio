@@ -3,6 +3,7 @@ import XCTest
 
 final class TransferTests: XCTestCase {
     private typealias Ops = FileOperations
+    private var japanese: Bool { AppLanguage.current == .japanese }
     private let fm = FileManager.default
     private let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
     private let replace = Ops.ConflictPolicy(applying: .replace)
@@ -55,8 +56,12 @@ final class TransferTests: XCTestCase {
     func testDeletionConfirmationNamesSingleItem() throws {
         let folder = try dir("2026-12-29-Lucenfolio-review")
         let request = try XCTUnwrap(Ops.trash([folder]) { _ in throw CocoaError(.featureUnsupported) })
-        XCTAssertEqual(request.confirmationTitle, "“2026-12-29-Lucenfolio-review” を削除してもよろしいですか?")
-        XCTAssertEqual(request.confirmationMessage, "この項目はすぐに削除されます。この操作は取り消せません。")
+        XCTAssertEqual(request.confirmationTitle, japanese
+            ? "“2026-12-29-Lucenfolio-review” を削除してもよろしいですか?"
+            : "Are you sure you want to delete “2026-12-29-Lucenfolio-review”?")
+        XCTAssertEqual(request.confirmationMessage, japanese
+            ? "この項目はすぐに削除されます。この操作は取り消せません。"
+            : "This item will be deleted immediately. You can’t undo this action.")
     }
 
     func testTrashSuccessNeedsNoConfirmation() throws {
@@ -79,8 +84,12 @@ final class TransferTests: XCTestCase {
         })
         XCTAssertTrue(fm.fileExists(atPath: child.path))
         XCTAssertTrue(fm.fileExists(atPath: remote.path))
-        XCTAssertEqual(request.confirmationTitle, "2項目を削除してもよろしいですか?")
-        XCTAssertEqual(request.confirmationMessage, "これらの項目はすぐに削除されます。この操作は取り消せません。")
+        XCTAssertEqual(request.confirmationTitle, japanese
+            ? "2項目を削除してもよろしいですか?"
+            : "Are you sure you want to delete 2 items?")
+        XCTAssertEqual(request.confirmationMessage, japanese
+            ? "これらの項目はすぐに削除されます。この操作は取り消せません。"
+            : "These items will be deleted immediately. You can’t undo this action.")
         try request.deletePermanently()
         XCTAssertEqual(try read("trashed"), "new")
         XCTAssertFalse(fm.fileExists(atPath: remote.path))
@@ -214,7 +223,21 @@ final class TransferTests: XCTestCase {
         XCTAssertEqual(try read("dst/a 3"), "new")
         XCTAssertEqual(try fm.destinationOfSymbolicLink(atPath: broken.path), "missing")
         _ = try Ops.duplicate([source])
-        XCTAssertEqual(try read("aのコピー"), "new")
+        XCTAssertEqual(try read(japanese ? "aのコピー" : "a copy"), "new")
+    }
+
+    func testLocalizedFileNamesAndDuplicateNumbering() throws {
+        let folder = try Ops.newFolder(in: root)
+        XCTAssertEqual(folder.lastPathComponent, japanese ? "名称未設定フォルダ" : "untitled folder")
+        let original = try file("写真.txt")
+        let copy = try XCTUnwrap(Ops.duplicate([original]).first)
+        let second = try XCTUnwrap(Ops.duplicate([copy]).first)
+        let third = try XCTUnwrap(Ops.duplicate([second]).first)
+        XCTAssertEqual(copy.lastPathComponent, japanese ? "写真のコピー.txt" : "写真 copy.txt")
+        XCTAssertEqual(second.lastPathComponent, japanese ? "写真のコピー2.txt" : "写真 copy 2.txt")
+        XCTAssertEqual(third.lastPathComponent, japanese ? "写真のコピー3.txt" : "写真 copy 3.txt")
+        let zip = try Ops.compress([(original, "写真.txt"), (folder, folder.lastPathComponent)], in: root)
+        XCTAssertEqual(zip.lastPathComponent, japanese ? "アーカイブ.zip" : "Archive.zip")
     }
 
     func testChangedDestinationCannotBeReplaced() throws {

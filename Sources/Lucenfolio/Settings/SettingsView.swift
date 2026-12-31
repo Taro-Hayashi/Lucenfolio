@@ -11,27 +11,27 @@ struct SettingsView: View {
     var body: some View {
         @Bindable var theme = ThemeSettings.shared
         Form {
-            Picker("外観", selection: $appearance) {
+            Picker(localized("settings.appearance"), selection: $appearance) {
                 ForEach(Appearance.allCases) { Text($0.label).tag($0) }
             }
             .pickerStyle(.segmented)
-            Picker("透け方", selection: $mode) {
+            Picker(localized("settings.background"), selection: $mode) {
                 ForEach(TransparencyMode.allCases) { Text($0.label).tag($0) }
             }
             .pickerStyle(.radioGroup)
             Slider(value: $opacity, in: 0...1) {
-                Text("背景の濃さ")
+                Text(localized("settings.opacity"))
             } minimumValueLabel: {
-                Text("透明")
+                Text(localized("settings.transparent"))
             } maximumValueLabel: {
-                Text("不透明")
+                Text(localized("settings.opaque"))
             }
-            LabeledContent("テーマ色") {
+            LabeledContent(localized("settings.theme")) {
                 HStack(alignment: .top, spacing: 16) {
                     HueWheel(hue: $theme.hue)
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("色相 \(Int(theme.hue))°").monospacedDigit()
-                        Button("元の色に戻す") { theme.hue = ThemeSettings.defaultHue; theme.saturation = 1 }
+                        Text(localized("settings.hue", Int(theme.hue))).monospacedDigit()
+                        Button(localized("settings.reset")) { theme.hue = ThemeSettings.defaultHue; theme.saturation = 1 }
                             .disabled(theme.hue == ThemeSettings.defaultHue && theme.saturation == 1)
                     }
                     .padding(.top, 4)
@@ -39,20 +39,20 @@ struct SettingsView: View {
                 .padding(.top, 4)
             }
             Slider(value: $theme.saturation, in: 0...2) {
-                Text("彩度")
+                Text(localized("settings.saturation"))
             } minimumValueLabel: {
-                Text("淡い")
+                Text(localized("settings.muted"))
             } maximumValueLabel: {
-                Text("鮮やか")
+                Text(localized("settings.vivid"))
             }
-            Picker("アプリアイコン", selection: $appIcon) {
+            Picker(localized("settings.icon"), selection: $appIcon) {
                 ForEach(AppIcon.allCases) { Text($0.label).tag($0) }
             }
             .pickerStyle(.segmented)
             .onChange(of: appIcon) { _, _ in AppIcon.apply() }
-            Toggle("名前順でフォルダを常に先頭に表示", isOn: $foldersFirst)
-            Toggle("タブバーのホイール方向を反転", isOn: $reverseTabScroll)
-                .help("タブが収まらないとき、縦・横のホイールでタブ一覧を動かす方向を反転します。")
+            Toggle(localized("settings.foldersFirst"), isOn: $foldersFirst)
+            Toggle(localized("settings.reverseScroll"), isOn: $reverseTabScroll)
+                .help(localized("settings.reverseScrollHelp"))
         }
         .padding(20)
         .frame(width: 460)

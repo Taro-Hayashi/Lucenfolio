@@ -50,17 +50,17 @@ enum FileOperations {
 
             let result: (choice: Conflict?, remember: Bool) = Self.onMainSync {
                 let alert = NSAlert()
-                alert.messageText = "「\(existing.lastPathComponent)」という名前の\(isFolder ? "フォルダ" : "項目")がすでにこの場所にあります。"
+                alert.messageText = localized(isFolder ? "conflict.folder" : "conflict.item", existing.lastPathComponent)
                 alert.informativeText = isFolder
-                    ? "置き換えると今あるフォルダの中身はなくなります。結合すると中身を合わせ、同名のファイルはあらためて確認します。"
-                    : "置き換えると今ある項目はなくなります。両方を残すと、運ぶ項目の名前に番号を付けます。"
-                alert.addButton(withTitle: "置き換える")
-                if isFolder { alert.addButton(withTitle: "結合") }
-                alert.addButton(withTitle: "両方を残す")
-                alert.addButton(withTitle: "キャンセル")
+                    ? localized("conflict.folderDetail")
+                    : localized("conflict.itemDetail")
+                alert.addButton(withTitle: localized("conflict.replace"))
+                if isFolder { alert.addButton(withTitle: localized("conflict.merge")) }
+                alert.addButton(withTitle: localized("conflict.keepBoth"))
+                alert.addButton(withTitle: localized("action.cancel"))
                 if self.multiple {
                     alert.showsSuppressionButton = true
-                    alert.suppressionButton?.title = "すべてに適用"
+                    alert.suppressionButton?.title = localized("conflict.applyAll")
                 }
                 let response = alert.runModal()
                 let buttons: [Conflict?] = isFolder ? [.replace, .merge, .keepBoth, nil] : [.replace, .keepBoth, nil]
@@ -373,7 +373,7 @@ enum FileOperations {
     static func rename(_ url: URL, to newName: String) throws -> URL {
         let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !trimmed.contains("/") else {
-            throw CocoaError(.fileWriteInvalidFileName, userInfo: [NSLocalizedDescriptionKey: "この名前は使えません。"])
+            throw CocoaError(.fileWriteInvalidFileName, userInfo: [NSLocalizedDescriptionKey: localized("file.invalidName")])
         }
         let dest = url.deletingLastPathComponent().appendingPathComponent(trimmed)
         if dest == url { return url }
@@ -394,21 +394,20 @@ enum FileOperations {
 
         var confirmationTitle: String {
             if items.count == 1 {
-                return "“\(items[0].url.lastPathComponent)” を削除してもよろしいですか?"
+                return localized("delete.one", items[0].url.lastPathComponent)
             }
-            return "\(items.count)項目を削除してもよろしいですか?"
+            return localized("delete.many", items.count)
         }
 
         var confirmationMessage: String {
-            let subject = items.count == 1 ? "この項目" : "これらの項目"
-            return "\(subject)はすぐに削除されます。この操作は取り消せません。"
+            localized(items.count == 1 ? "delete.warningOne" : "delete.warningMany")
         }
 
         func deletePermanently() throws {
             for (url, original) in items {
                 guard try EntryID.required(url) == original else {
                     throw CocoaError(.fileWriteUnknown, userInfo: [
-                        NSLocalizedDescriptionKey: "確認中に「\(url.lastPathComponent)」が変更されたため、削除を中止しました。"
+                        NSLocalizedDescriptionKey: localized("delete.changed", url.lastPathComponent)
                     ])
                 }
                 try FileManager.default.removeItem(at: url)
@@ -434,7 +433,7 @@ enum FileOperations {
     }
 
     static func newFolder(in folder: URL) throws -> URL {
-        let dest = uniqueDestination(for: "名称未設定フォルダ", in: folder)
+        let dest = uniqueDestination(for: localized("file.newFolder"), in: folder)
         try FileManager.default.createDirectory(at: dest, withIntermediateDirectories: false)
         return listed(dest)
     }
@@ -456,7 +455,7 @@ enum FileOperations {
         return created
     }
 
-    /// 複製先の URL を決める。通常フォルダは拡張子を分離せず、パッケージやファイルは拡張子の前に「のコピー」を付ける
+    /// 通常のフォルダでは拡張子を分離せず、ファイルとパッケージでは拡張子の前に複製名を付ける。
     private static func duplicateDestination(for url: URL) -> URL {
         let folder = url.deletingLastPathComponent()
         let name = url.lastPathComponent
@@ -464,27 +463,25 @@ enum FileOperations {
         let isPlainFolder = (values?.isDirectory == true) && (values?.isPackage != true)
         let ext = isPlainFolder ? "" : (name as NSString).pathExtension
         let rawBase = ext.isEmpty ? name : (name as NSString).deletingPathExtension
-        let base = strippingCopySuffix(rawBase)
-        let first = ext.isEmpty ? "\(base)のコピー" : "\(base)のコピー.\(ext)"
-        var dest = folder.appendingPathComponent(first)
-        guard exists(dest) else { return dest }
+        let suffix = localized("file.copySuffix")
+        let numberedSuffix = localized("file.numberedCopySuffix")
+        let base = strippingCopySuffix(rawBase, suffix: suffix, numberedSuffix: numberedSuffix)
+        let ending = ext.isEmpty ? "" : ".\(ext)"
+        var dest = folder.appendingPathComponent(base + suffix + ending)
         var n = 2
-        repeat {
-            let candidate = ext.isEmpty ? "\(base)のコピー\(n)" : "\(base)のコピー\(n).\(ext)"
-            dest = folder.appendingPathComponent(candidate)
+        while exists(dest) {
+            dest = folder.appendingPathComponent(base + numberedSuffix + String(n) + ending)
             n += 1
-        } while exists(dest)
+        }
         return dest
     }
 
-    /// すでに「〜のコピー」「〜のコピー2」なら、さらに「のコピー」を重ねず連番を進める（Finder と同じ）
-    private static func strippingCopySuffix(_ name: String) -> String {
-        let withoutNumber = String(name.reversed().drop { $0.isASCII && $0.isNumber }.reversed())
-        if withoutNumber.hasSuffix("のコピー") {
-            let prefix = String(withoutNumber.dropLast("のコピー".count))
-            if !prefix.isEmpty { return prefix }
-        }
-        return name
+    /// 「のコピー2」と「 copy 2」では数字の前の空白が異なる。
+    private static func strippingCopySuffix(_ name: String, suffix: String, numberedSuffix: String) -> String {
+        let text = String(name.reversed().drop { $0.isASCII && $0.isNumber }.reversed())
+        let marker = text == name ? suffix : numberedSuffix
+        guard text.hasSuffix(marker), text.count > marker.count else { return name }
+        return String(text.dropLast(marker.count))
     }
 
     /// 選択項目を ZIP に圧縮する。1 件なら「元の名前.zip」、複数なら「アーカイブ.zip」（同名があれば連番）
@@ -504,7 +501,7 @@ enum FileOperations {
         }.map(\.element)
 
         progress?.beginTransfer(totalBytes: 0, totalItems: filtered.count)
-        let archiveName = filtered.count == 1 ? "\(filtered[0].name).zip" : "アーカイブ.zip"
+        let archiveName = filtered.count == 1 ? "\(filtered[0].name).zip" : localized("file.archive")
         let workDir: URL
         if let replacement = try? fm.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: folder, create: true) {
             workDir = replacement
@@ -558,7 +555,7 @@ enum FileOperations {
         guard process.terminationStatus == 0 else {
             let message = String(data: errorData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             throw CocoaError(.fileWriteUnknown, userInfo: [
-                NSLocalizedDescriptionKey: message.isEmpty ? "圧縮できませんでした。" : message
+                NSLocalizedDescriptionKey: message.isEmpty ? localized("file.compressFailed") : message
             ])
         }
     }

@@ -69,8 +69,8 @@ struct TabBarView: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(Theme.mutedControl)
-            .help("新規タブ")
-            .accessibilityLabel("新規タブ")
+            .help(localized("menu.newTab"))
+            .accessibilityLabel(localized("menu.newTab"))
             .background { TabBackground(isSelected: false, hovering: hoveringAddButton, circular: true) }
             .overlay {
                 if targetingEnd { TabShape(circular: true).fill(Theme.dropTarget).allowsHitTesting(false) }
@@ -154,7 +154,7 @@ private struct TabItem: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(Theme.mutedControl)
-            .accessibilityLabel("タブを閉じる")
+            .accessibilityLabel(localized("menu.closeTab"))
             .padding(.leading, 3)
             .opacity(hovering ? 1 : 0)
             .allowsHitTesting(hovering)
@@ -168,8 +168,8 @@ private struct TabItem: View {
         .overlay { if targeted { TabShape().fill(Theme.dropTarget).allowsHitTesting(false) } }
         .onHover { hovering = $0 }
         .contextMenu {
-            Button("タブを閉じる") { window.closeTab(model, in: pane) }
-            Button("他のタブを閉じる") { pane.closeOtherTabs(than: model) }
+            Button(localized("menu.closeTab")) { window.closeTab(model, in: pane) }
+            Button(localized("menu.closeOtherTabs")) { pane.closeOtherTabs(than: model) }
                 .disabled(pane.tabs.count == 1)
         }
         .dropDestination(for: TabDrag.self) { tabs, location in

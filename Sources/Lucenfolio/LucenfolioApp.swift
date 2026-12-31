@@ -31,7 +31,7 @@ private struct SettingsCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .appSettings) {
-            Button("設定…") { openSettings() }
+            Button(localized("menu.settings")) { openSettings() }
                 .keyboardShortcut(",")
         }
     }
@@ -74,68 +74,68 @@ struct BrowserCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button("新規ウインドウ") { openWindow(id: "main") }.keyboardShortcut("n")
-            Button("新規タブ") { window?.activePane.newTab() }.keyboardShortcut("t")
+            Button(localized("menu.newWindow")) { openWindow(id: "main") }.keyboardShortcut("n")
+            Button(localized("menu.newTab")) { window?.activePane.newTab() }.keyboardShortcut("t")
                 .disabled(window == nil)
-            Button("新規フォルダ") { model?.makeNewFolder() }
+            Button(localized("menu.newFolder")) { model?.makeNewFolder() }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
             Divider()
-            Button("情報を見る") {
+            Button(localized("menu.info")) {
                 if !(NSApp.keyWindow?.firstResponder is NSText) { model?.showInfo() }
             }
             .keyboardShortcut("i")
-            Button("複製") {
+            Button(localized("menu.duplicate")) {
                 if !(NSApp.keyWindow?.firstResponder is NSText) { model?.duplicateSelection() }
             }
             .keyboardShortcut("d")
-            Button("圧縮") { model?.compressSelection() }
+            Button(localized("menu.compress")) { model?.compressSelection() }
         }
         CommandGroup(replacing: .saveItem) {
-            Button("タブを閉じる") { window?.closeTabInActivePane() }.keyboardShortcut("w")
-            Button("ウインドウを閉じる") { NSApp.keyWindow?.performClose(nil) }
+            Button(localized("menu.closeTab")) { window?.closeTabInActivePane() }.keyboardShortcut("w")
+            Button(localized("menu.closeWindow")) { NSApp.keyWindow?.performClose(nil) }
                 .keyboardShortcut("w", modifiers: [.command, .shift])
         }
         CommandGroup(replacing: .pasteboard) {
             // 名前変更中はテキスト欄の文字に対する操作にする
-            Button("カット") { editingText(#selector(NSText.cut(_:))) }.keyboardShortcut("x")
-            Button("コピー") { if !editingText(#selector(NSText.copy(_:))) { model?.copySelection() } }.keyboardShortcut("c")
-            Button("ペースト") { if !editingText(#selector(NSText.paste(_:))) { model?.paste(move: false) } }.keyboardShortcut("v")
-            Button("ここに移動") { model?.paste(move: true) }.keyboardShortcut("v", modifiers: [.command, .option])
+            Button(localized("menu.cut")) { editingText(#selector(NSText.cut(_:))) }.keyboardShortcut("x")
+            Button(localized("menu.copy")) { if !editingText(#selector(NSText.copy(_:))) { model?.copySelection() } }.keyboardShortcut("c")
+            Button(localized("menu.paste")) { if !editingText(#selector(NSText.paste(_:))) { model?.paste(move: false) } }.keyboardShortcut("v")
+            Button(localized("menu.moveHere")) { model?.paste(move: true) }.keyboardShortcut("v", modifiers: [.command, .option])
             Divider()
-            Button("ゴミ箱に入れる") { model?.trashSelection() }.keyboardShortcut(.delete)
-            Button("すべてを選択") {
+            Button(localized("menu.trash")) { model?.trashSelection() }.keyboardShortcut(.delete)
+            Button(localized("menu.selectAll")) {
                 if !editingText(#selector(NSText.selectAll(_:))) { model.map { $0.selection = Set($0.items.map(\.id)) } }
             }
             .keyboardShortcut("a")
         }
-        CommandMenu("移動") {
-            Button("戻る") { model?.goBack() }.keyboardShortcut("[")
-            Button("進む") { model?.goForward() }.keyboardShortcut("]")
-            Button("上の階層") { model?.goUp() }.keyboardShortcut(.upArrow)
-            Button("開く") { model?.openSelection() }.keyboardShortcut(.downArrow)
+        CommandMenu(localized("menu.go")) {
+            Button(localized("menu.back")) { model?.goBack() }.keyboardShortcut("[")
+            Button(localized("menu.forward")) { model?.goForward() }.keyboardShortcut("]")
+            Button(localized("menu.up")) { model?.goUp() }.keyboardShortcut(.upArrow)
+            Button(localized("menu.open")) { model?.openSelection() }.keyboardShortcut(.downArrow)
             Divider()
             Button("iCloud Drive") { model?.go(to: ICloudDrive.root) }
                 .keyboardShortcut("i", modifiers: [.command, .shift])
                 .disabled(!ICloudDrive.isAvailable)
-            Button("フォルダへ移動…") { window?.showingGoToFolder = true }
+            Button(localized("menu.goToFolder")) { window?.showingGoToFolder = true }
                 .keyboardShortcut("g", modifiers: [.command, .shift])
-            Button("サーバへ接続…") { window?.showingConnectServer = true }.keyboardShortcut("k")
+            Button(localized("menu.connect")) { window?.showingConnectServer = true }.keyboardShortcut("k")
             Divider()
-            Button("次のタブ") { window?.activePane.selectNext() }.keyboardShortcut("]", modifiers: [.command, .shift])
-            Button("前のタブ") { window?.activePane.selectPrevious() }.keyboardShortcut("[", modifiers: [.command, .shift])
-            Button("隣のペインへ") { window?.activateOtherPane() }.keyboardShortcut("p", modifiers: [.command, .option])
+            Button(localized("menu.nextTab")) { window?.activePane.selectNext() }.keyboardShortcut("]", modifiers: [.command, .shift])
+            Button(localized("menu.previousTab")) { window?.activePane.selectPrevious() }.keyboardShortcut("[", modifiers: [.command, .shift])
+            Button(localized("menu.nextPane")) { window?.activateOtherPane() }.keyboardShortcut("p", modifiers: [.command, .option])
         }
         CommandGroup(before: .toolbar) {
-            Button("リスト表示") { model?.viewStyle = .list }.keyboardShortcut("1")
-            Button("アイコン表示") { model?.viewStyle = .icons }.keyboardShortcut("2")
-            Button(model?.showHidden == true ? "隠しファイルを隠す" : "隠しファイルを表示") {
+            Button(localized("menu.list")) { model?.viewStyle = .list }.keyboardShortcut("1")
+            Button(localized("menu.icons")) { model?.viewStyle = .icons }.keyboardShortcut("2")
+            Button(model?.showHidden == true ? localized("menu.hideHidden") : localized("menu.showHidden")) {
                 model.map { $0.showHidden.toggle(); $0.reload() }
             }
             .keyboardShortcut(".", modifiers: [.command, .shift])
-            Button("再読み込み") { model?.reload() }.keyboardShortcut("r")
+            Button(localized("menu.reload")) { model?.reload() }.keyboardShortcut("r")
             Divider()
-            Toggle("タブバーを表示", isOn: $alwaysShowTabBar)
-            Button(showPathBar ? "パスバーを隠す" : "パスバーを表示") { showPathBar.toggle() }
+            Toggle(localized("menu.tabBar"), isOn: $alwaysShowTabBar)
+            Button(showPathBar ? localized("menu.hidePath") : localized("menu.showPath")) { showPathBar.toggle() }
             Divider()
             if let model { SortMenu(model: model) }
             Divider()

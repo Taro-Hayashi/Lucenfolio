@@ -83,19 +83,19 @@ struct BrowserContentView<TabBar: View>: View {
             return .handled
         }
         .modifier(DeletionConfirmation(model: model))
-        .alert("フォルダを開けませんでした", isPresented: Binding(
+        .alert(localized("folder.openFailed"), isPresented: Binding(
             get: { model.accessDeniedFolder != nil }, set: { if !$0 { model.accessDeniedFolder = nil } }),
             presenting: model.accessDeniedFolder
         ) { _ in
-            Button("「ファイルとフォルダ」を開く") {
+            Button(localized("folder.permissions")) {
                 let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")!
                 NSWorkspace.shared.open(url)
             }
-            Button("閉じる", role: .cancel) {}
+            Button(localized("action.close"), role: .cancel) {}
         } message: { folder in
-            Text("「\(folder.lastPathComponent)」を読み取る権限がありません。システム設定の「ファイルとフォルダ」で Lucenfolio の許可を確認してください。\n\nフォルダ自体のアクセス権は、Finder の「情報を見る」で確認できます。")
+            Text(localized("folder.noAccess", folder.lastPathComponent))
         }
-        .alert("操作できませんでした", isPresented: Binding(
+        .alert(localized("file.failed"), isPresented: Binding(
             get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })
         ) {
             Button("OK") { model.errorMessage = nil }
@@ -121,13 +121,13 @@ struct DeletionConfirmation: ViewModifier {
 
                 HStack(spacing: 8) {
                     Button(role: .cancel) { model.pendingDeletion = nil } label: {
-                        Text("キャンセル")
+                        Text(localized("action.cancel"))
                             .frame(maxWidth: .infinity, minHeight: 28)
                             .background(.primary.opacity(0.08), in: Capsule())
                     }
                     .keyboardShortcut(.defaultAction)
                     Button(role: .destructive) { model.confirmDeletion(request) } label: {
-                        Text("削除")
+                        Text(localized("action.delete"))
                             .foregroundStyle(.red)
                             .frame(maxWidth: .infinity, minHeight: 28)
                             .background(.red.opacity(0.2), in: Capsule())

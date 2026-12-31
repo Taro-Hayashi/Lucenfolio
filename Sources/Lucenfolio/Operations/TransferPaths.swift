@@ -84,7 +84,7 @@ extension FileOperations {
 
     private static var overlapError: CocoaError {
         CocoaError(.fileWriteInvalidFileName, userInfo: [
-            NSLocalizedDescriptionKey: "フォルダを自身の中に転送したり、移動元やコピー元を含むフォルダを置き換えたりできません。"
+            NSLocalizedDescriptionKey: localized("file.invalidDestination")
         ])
     }
 
@@ -122,7 +122,7 @@ extension FileOperations {
                 try fm.moveItem(at: backup, to: dest)
             } catch {
                 throw CocoaError(.fileWriteUnknown, userInfo: [
-                    NSLocalizedDescriptionKey: "「\(dest.lastPathComponent)」を復元できませんでした。元の項目は \(backup.path) に残っています。",
+                    NSLocalizedDescriptionKey: localized("file.restoreFailed", dest.lastPathComponent, backup.path),
                     NSUnderlyingErrorKey: error
                 ])
             }

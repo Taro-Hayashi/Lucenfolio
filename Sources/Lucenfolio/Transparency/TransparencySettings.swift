@@ -6,8 +6,8 @@ enum TransparencyMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .blur: "磨りガラス"
-        case .clear: "素通し"
+        case .blur: localized("settings.blur")
+        case .clear: localized("settings.clear")
         }
     }
 }
@@ -18,9 +18,9 @@ enum Appearance: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .system: "システムに従う"
-        case .light: "ライト"
-        case .dark: "ダーク"
+        case .system: localized("settings.system")
+        case .light: localized("settings.light")
+        case .dark: localized("settings.dark")
         }
     }
     /// システムに従うときはアプリ全体の外観の指定を解除する。
@@ -39,8 +39,8 @@ enum AppIcon: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .dark: "暗い"
-        case .light: "明るい"
+        case .dark: localized("settings.darkIcon")
+        case .light: localized("settings.lightIcon")
         }
     }
     static let key = "appIcon"

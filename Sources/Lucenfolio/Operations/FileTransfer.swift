@@ -114,40 +114,40 @@ final class TransferJob: Identifiable {
     }
 
     var statusText: String {
-        if isCancelling { return "キャンセル中…" }
-        if phase == .preparing { return "準備中…" }
-        if kind == .compress { return "圧縮中…" }
-        guard totalBytes > 0 else { return "処理中…" }
-        let done = ByteCountFormatter.string(fromByteCount: completedBytes, countStyle: .file)
-        let total = ByteCountFormatter.string(fromByteCount: totalBytes, countStyle: .file)
-        let eta = estimatedRemainingSeconds.map(Self.formatRemaining) ?? "残り時間を計算中…"
+        if isCancelling { return localized("transfer.cancelling") }
+        if phase == .preparing { return localized("transfer.preparing") }
+        if kind == .compress { return localized("transfer.compressing") }
+        guard totalBytes > 0 else { return localized("transfer.processing") }
+        let done = localizedByteCount(completedBytes)
+        let total = localizedByteCount(totalBytes)
+        let eta = estimatedRemainingSeconds.map(Self.formatRemaining) ?? localized("transfer.estimating")
         return "\(done) / \(total) — \(eta)"
     }
 
     static func formatRemaining(_ seconds: Double) -> String {
         let clamped = max(0, seconds)
         if clamped < 5 {
-            return "残り数秒"
+            return localized("transfer.soon")
         }
         let totalSecs = Int(clamped.rounded())
         if totalSecs < 60 {
-            return "残り約 \(totalSecs) 秒"
+            return localized("transfer.seconds", totalSecs)
         }
         let totalMins = Int((clamped / 60).rounded())
         if totalMins < 60 {
             let mins = totalSecs / 60
             let secs = totalSecs % 60
             if mins < 5, secs >= 10 {
-                return "残り約 \(mins) 分 \(secs) 秒"
+                return localized("transfer.minutesSeconds", mins, secs)
             }
-            return "残り約 \(max(1, totalMins)) 分"
+            return localized("transfer.minutes", max(1, totalMins))
         }
         let hours = totalMins / 60
         let mins = totalMins % 60
         if mins > 0 {
-            return "残り約 \(hours) 時間 \(mins) 分"
+            return localized("transfer.hoursMinutes", hours, mins)
         }
-        return "残り約 \(hours) 時間"
+        return localized("transfer.hours", hours)
     }
 }
 
@@ -351,15 +351,12 @@ final class FileTransferManager {
     }
 
     static func title(for kind: TransferJob.Kind, names: [String]) -> String {
-        let verb = switch kind {
-        case .copy: "コピー"
-        case .move: "移動"
-        case .duplicate: "複製"
-        case .compress: "圧縮"
+        let keys: (one: String, many: String) = switch kind {
+        case .copy: ("transfer.copyOne", "transfer.copyMany")
+        case .move: ("transfer.moveOne", "transfer.moveMany")
+        case .duplicate: ("transfer.duplicateOne", "transfer.duplicateMany")
+        case .compress: ("transfer.compressOne", "transfer.compressMany")
         }
-        if names.count == 1 {
-            return "「\(names[0])」を\(verb)中…"
-        }
-        return "\(names.count)項目を\(verb)中…"
+        return names.count == 1 ? localized(keys.one, names[0]) : localized(keys.many, names.count)
     }
 }

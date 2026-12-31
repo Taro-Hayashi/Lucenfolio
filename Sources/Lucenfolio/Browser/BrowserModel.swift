@@ -8,10 +8,10 @@ enum SortKey: CaseIterable {
 
     var title: String {
         switch self {
-        case .name: "名前"
-        case .modified: "変更日"
-        case .size: "サイズ"
-        case .kind: "種類"
+        case .name: localized("column.name")
+        case .modified: localized("column.modified")
+        case .size: localized("column.size")
+        case .kind: localized("column.kind")
         }
     }
 }

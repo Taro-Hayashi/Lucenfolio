@@ -18,7 +18,7 @@ struct FileItem: Identifiable, Hashable {
     var id: URL { url }
     /// フォルダとして中に入れるか（.appなどのパッケージは除く）
     var isBrowsable: Bool { isDirectory && !isPackage }
-    var sizeText: String { isDirectory ? "--" : ByteCountFormatter.string(fromByteCount: size, countStyle: .file) }
+    var sizeText: String { isDirectory ? "--" : localizedByteCount(size) }
 
     var icon: NSImage {
         let key = url as NSURL
@@ -32,22 +32,24 @@ struct FileItem: Identifiable, Hashable {
         .isDirectoryKey, .isPackageKey, .isSymbolicLinkKey, .fileSizeKey, .contentModificationDateKey,
         .localizedNameKey, .localizedTypeDescriptionKey,
     ]
-    /// 変更日の表示。今日なら時刻、昨日なら「昨日」、それ以外は YYYY/MM/DD
+    /// 変更日の表示。今日なら時刻、昨日なら「昨日」、それ以外は日付
     var modifiedText: String {
         let calendar = Calendar.current
         if calendar.isDateInToday(modified) { return Self.timeFormatter.string(from: modified) }
-        if calendar.isDateInYesterday(modified) { return "昨日" }
+        if calendar.isDateInYesterday(modified) { return localized("column.yesterday") }
         return Self.dateFormatter.string(from: modified)
     }
 
     private static let timeFormatter: DateFormatter = {
         let f = DateFormatter()
-        f.dateFormat = "HH:mm"
+        f.locale = AppLanguage.current.locale
+        f.dateFormat = AppLanguage.current == .japanese ? "HH:mm" : "h:mm a"
         return f
     }()
     private static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
-        f.dateFormat = "yyyy/MM/dd"
+        f.locale = AppLanguage.current.locale
+        f.dateFormat = AppLanguage.current == .japanese ? "yyyy/MM/dd" : "MM/dd/yyyy"
         return f
     }()
 

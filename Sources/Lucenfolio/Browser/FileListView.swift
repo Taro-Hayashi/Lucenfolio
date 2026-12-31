@@ -256,7 +256,7 @@ private struct ColumnHeader: View {
                 set: { _ in model.columns.toggle(column) }))
         }
         Divider()
-        Button("列を初期状態に戻す") { model.columns = ColumnLayout() }
+        Button(localized("menu.resetColumns")) { model.columns = ColumnLayout() }
     }
 }
 

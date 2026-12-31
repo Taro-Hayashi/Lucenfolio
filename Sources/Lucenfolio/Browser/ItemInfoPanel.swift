@@ -46,7 +46,9 @@ final class ItemInfoPanel {
         let rootView = ItemInfoView(model: model)
         let hosting = NSHostingController(rootView: rootView)
         let window = NSWindow(contentViewController: hosting)
-        window.title = urls.count == 1 ? "\(model.title)の情報" : "\(urls.count)項目の情報"
+        window.title = urls.count == 1
+            ? localized("info.title", model.title)
+            : localized("info.multiTitle", urls.count)
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.isReleasedWhenClosed = false
         window.setContentSize(NSSize(width: 340, height: urls.count == 1 ? 470 : 280))
@@ -95,7 +97,7 @@ final class ItemInfoModel {
     var isLocked = false
 
     private(set) var sizeSummary = "--"
-    private(set) var sizeDetail = "計算中…"
+    private(set) var sizeDetail = localized("info.calculating")
     private(set) var isCalculatingSize = false
     private(set) var lockError: String?
 
@@ -146,7 +148,7 @@ final class ItemInfoModel {
         let v = try? url.resourceValues(forKeys: keys)
         title = v?.localizedName ?? fm.displayName(atPath: url.path)
         icon = NSWorkspace.shared.icon(forFile: url.path)
-        kind = v?.localizedTypeDescription ?? "書類"
+        kind = v?.localizedTypeDescription ?? localized("info.document")
 
         let parent = url.deletingLastPathComponent()
         location = parent.path == url.path ? "/" : parent.path
@@ -154,7 +156,7 @@ final class ItemInfoModel {
 
         createdText = Self.formatDate(v?.creationDate)
         modifiedText = Self.formatDate(v?.contentModificationDate)
-        subtitle = v?.contentModificationDate.map { "変更日: \(Self.formatDate($0))" } ?? ""
+        subtitle = v?.contentModificationDate.map { localized("info.subtitle", Self.formatDate($0)) } ?? ""
 
         if v?.isSymbolicLink == true {
             symlinkTarget = try? fm.destinationOfSymbolicLink(atPath: url.path)
@@ -205,10 +207,10 @@ final class ItemInfoModel {
         let readable = v?.isReadable ?? fm.isReadableFile(atPath: url.path)
         let writable = v?.isWritable ?? fm.isWritableFile(atPath: url.path)
         accessText = switch (readable, writable) {
-        case (true, true): "読み出し／書き込み"
-        case (true, false): "読み出しのみ"
-        case (false, true): "書き込みのみ"
-        case (false, false): "アクセス不可"
+        case (true, true): localized("info.readWrite")
+        case (true, false): localized("info.read")
+        case (false, true): localized("info.write")
+        case (false, false): localized("info.inaccessible")
         }
 
         if isDirectory && !isSymlink {
@@ -223,7 +225,7 @@ final class ItemInfoModel {
     }
 
     private func loadMultiple(_ urls: [URL]) {
-        title = "\(urls.count)項目"
+        title = localized("info.count", urls.count)
         icon = NSWorkspace.shared.icon(forFile: urls[0].path)
         fullPath = nil
         symlinkTarget = nil
@@ -248,19 +250,19 @@ final class ItemInfoModel {
             if let m = v?.contentModificationDate { modifiedDates.append(m) }
         }
 
-        kind = kinds.count == 1 ? (kinds.first ?? "複数の種類") : "複数の種類"
-        location = parents.count == 1 ? (parents.first ?? "") : "複数の場所"
+        kind = kinds.count == 1 ? (kinds.first ?? "") : localized("info.kinds")
+        location = parents.count == 1 ? (parents.first ?? "") : localized("info.locations")
         createdText = Self.formatDateRange(createdDates)
         modifiedText = Self.formatDateRange(modifiedDates)
-        subtitle = "\(urls.count)個の項目を選択中"
+        subtitle = localized("info.selected", urls.count)
 
         startSizeCalculation(for: urls)
     }
 
     private func startSizeCalculation(for targetURLs: [URL]) {
         isCalculatingSize = true
-        sizeSummary = "計算中…"
-        sizeDetail = "計算中…"
+        sizeSummary = localized("info.calculating")
+        sizeDetail = localized("info.calculating")
 
         sizeTask = Task { [weak self] in
             let stream = AsyncStream<(logical: Int64, allocated: Int64, items: Int, done: Bool)> { continuation in
@@ -339,12 +341,13 @@ final class ItemInfoModel {
         let f = DateFormatter()
         f.dateStyle = .medium
         f.timeStyle = .medium
-        f.locale = Locale(identifier: "ja_JP")
+        f.locale = AppLanguage.current.locale
         return f
     }()
 
     private static let numberFormatter: NumberFormatter = {
         let f = NumberFormatter()
+        f.locale = AppLanguage.current.locale
         f.numberStyle = .decimal
         return f
     }()
@@ -358,25 +361,25 @@ final class ItemInfoModel {
         guard let earliest = dates.min(), let latest = dates.max() else { return "--" }
         let start = dateFormatter.string(from: earliest)
         let end = dateFormatter.string(from: latest)
-        return start == end ? start : "\(start) 〜 \(end)"
+        return start == end ? start : localized("info.range", start, end)
     }
 
     private static func formatByteCount(_ bytes: Int64) -> String {
-        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+        localizedByteCount(bytes)
     }
 
     private static func formatDetailedSize(logical: Int64, allocated: Int64?, itemCount: Int?) -> String {
         let main = formatByteCount(logical)
         let raw = numberFormatter.string(from: NSNumber(value: logical)) ?? "\(logical)"
-        var parts = ["\(raw)バイト"]
+        var parts = [logical == 1 ? localized("info.byte") : localized("info.bytes", raw)]
         if let allocated, allocated > 0 {
-            parts.append("ディスク上: \(formatByteCount(allocated))")
+            parts.append(localized("info.onDisk", formatByteCount(allocated)))
         }
         if let itemCount {
             let countText = numberFormatter.string(from: NSNumber(value: itemCount)) ?? "\(itemCount)"
-            parts.append("\(countText)項目")
+            parts.append(itemCount == 1 ? localized("info.item") : localized("info.items", countText))
         }
-        return "\(main)（\(parts.joined(separator: "、"))）"
+        return localized("info.sizeDetail", main, parts.joined(separator: localized("info.separator")))
     }
 
     private static func formatPosix(_ mode: Int) -> String {
@@ -410,27 +413,27 @@ private struct ItemInfoView: View {
             VStack(alignment: .leading, spacing: 14) {
                 header
                 Divider()
-                section("一般") {
-                    row("種類", model.kind)
-                    row("サイズ", model.sizeDetail)
+                section(localized("info.general")) {
+                    row(localized("column.kind"), model.kind)
+                    row(localized("column.size"), model.sizeDetail)
                     locationRow
                     if let target = model.symlinkTarget {
-                        row("オリジナル", target, selectable: true)
+                        row(localized("info.original"), target, selectable: true)
                     }
-                    row("作成日", model.createdText)
-                    row("変更日", model.modifiedText)
+                    row(localized("info.created"), model.createdText)
+                    row(localized("info.modified"), model.modifiedText)
                     if model.canToggleLock {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text("ロック")
+                            Text(localized("info.lock"))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .frame(width: 72, alignment: .trailing)
-                            Toggle("ファイルをロック", isOn: Binding(
+                            Toggle(localized("info.lockFile"), isOn: Binding(
                                 get: { model.isLocked },
                                 set: { model.setLocked($0) }
                             ))
                             .labelsHidden()
-                            Text("ロック中").font(.caption).foregroundStyle(model.isLocked ? .primary : .secondary)
+                            Text(localized("info.locked")).font(.caption).foregroundStyle(model.isLocked ? .primary : .secondary)
                         }
                         if let lockError = model.lockError {
                             Text(lockError).font(.caption2).foregroundStyle(.red).padding(.leading, 80)
@@ -440,14 +443,14 @@ private struct ItemInfoView: View {
 
                 if let dimensions = model.dimensionsText {
                     Divider()
-                    section("詳細情報") {
-                        row("大きさ", dimensions)
+                    section(localized("info.more")) {
+                        row(localized("info.dimensions"), dimensions)
                     }
                 }
 
                 if let app = model.defaultApp {
                     Divider()
-                    section("このアプリケーションで開く") {
+                    section(localized("info.openWith")) {
                         HStack(spacing: 6) {
                             Image(nsImage: app.icon).resizable().frame(width: 16, height: 16)
                             Text(app.name).font(.callout)
@@ -458,10 +461,10 @@ private struct ItemInfoView: View {
 
                 if model.ownerText != nil || model.permissionsText != nil || model.accessText != nil {
                     Divider()
-                    section("共有とアクセス権") {
-                        if let access = model.accessText { row("権限", access) }
-                        if let owner = model.ownerText { row("所有者", owner) }
-                        if let perms = model.permissionsText { row("モード", perms) }
+                    section(localized("info.sharing")) {
+                        if let access = model.accessText { row(localized("info.privilege"), access) }
+                        if let owner = model.ownerText { row(localized("info.owner"), owner) }
+                        if let perms = model.permissionsText { row(localized("info.mode"), perms) }
                     }
                 }
             }
@@ -499,7 +502,7 @@ private struct ItemInfoView: View {
 
     private var locationRow: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text("場所")
+            Text(localized("info.location"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .frame(width: 72, alignment: .trailing)
@@ -519,7 +522,7 @@ private struct ItemInfoView: View {
                         .font(.caption)
                 }
                 .buttonStyle(.borderless)
-                .help("パスをコピー")
+                .help(localized("info.copyPath"))
             }
         }
     }

@@ -6,9 +6,9 @@ enum PaneLayout: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .single: "分割なし"
-        case .vertical: "左右に分割"
-        case .horizontal: "上下に分割"
+        case .single: localized("pane.single")
+        case .vertical: localized("pane.sideBySide")
+        case .horizontal: localized("pane.stacked")
         }
     }
     var symbol: String {
