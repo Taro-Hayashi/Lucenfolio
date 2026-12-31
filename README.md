@@ -1,13 +1,13 @@
 # Lucenfolio
 
 <p align="center">
-  <a href="docs/screenshots/01-split-view.png"><img src="docs/screenshots/01-split-view.png" width="49%" alt=""></a>
+  <a href="docs/screenshots/05-stacked.png"><img src="docs/screenshots/05-stacked.png" width="49%" alt=""></a>
   <a href="docs/screenshots/02-settings.png"><img src="docs/screenshots/02-settings.png" width="49%" alt=""></a>
 </p>
 
 <p align="center">
   <a href="docs/screenshots/04-side-by-side.png"><img src="docs/screenshots/04-side-by-side.png" width="49%" alt=""></a>
-  <a href="docs/screenshots/05-stacked.png"><img src="docs/screenshots/05-stacked.png" width="49%" alt=""></a>
+  <a href="docs/screenshots/01-split-view.png"><img src="docs/screenshots/01-split-view.png" width="49%" alt=""></a>
 </p>
 
 ## Build
