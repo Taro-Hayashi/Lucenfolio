@@ -3,6 +3,9 @@
 クラシックな2ペインのファイラーです。
 背景透過やテーマカラーの設定が可能です。
 
+Lucenfolio is a classic dual-pane file manager.
+You can adjust the background transparency and choose a theme color.
+
 <p align="center">
   <a href="docs/screenshots/05-stacked.png"><img src="docs/screenshots/05-stacked.png" width="49%" alt=""></a>
   <a href="docs/screenshots/02-settings.png"><img src="docs/screenshots/02-settings.png" width="49%" alt=""></a>
