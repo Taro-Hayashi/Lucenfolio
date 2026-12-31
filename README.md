@@ -10,9 +10,7 @@
   <a href="docs/screenshots/05-stacked.png"><img src="docs/screenshots/05-stacked.png" width="49%" alt="白い背景のウインドウを上下に分割し、上にはファイル一覧、下にはタブと写真のサムネイルを表示"></a>
 </p>
 
-## ビルドして起動する
-
-**macOS 14 以降**と、Xcode または Command Line Tools が必要です。ターミナルで次のコマンドを実行します。
+## Build
 
 ```sh
 git clone https://github.com/Taro-Hayashi/Lucenfolio.git
@@ -21,8 +19,6 @@ cd Lucenfolio
 open build/Lucenfolio.app
 ```
 
-ビルドしたアプリは `build/Lucenfolio.app` に保存されます。Developer ID がない場合はアドホック署名を使うため、再ビルド後にフォルダへのアクセス許可を再度求められることがあります。
-
-## ライセンス
+## License
 
 [MIT License](LICENSE)
