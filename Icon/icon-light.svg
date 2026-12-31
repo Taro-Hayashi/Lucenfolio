@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="1024" height="1024">
+  <!-- 全面に塗る。角丸と縁は macOS が付けるので、自分では描かない（描くと白い縁が二重に出る） -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e9eef6"/>
+      <stop offset="1" stop-color="#c3cde0"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="128" height="128" fill="url(#bg)"/>
+  <!-- サイドバー付きの透けるウィンドウ -->
+  <rect x="22" y="27" width="84" height="74" rx="11" fill="#fff" fill-opacity=".45" stroke="#3a4a6c" stroke-width="2.5"/>
+  <rect x="22" y="27" width="27" height="74" rx="11" fill="#fff" fill-opacity=".35"/>
+  <path d="M49 27 v74" stroke="#3a4a6c" stroke-opacity=".7" stroke-width="2"/>
+  <g stroke="#2f7fd6" stroke-width="3.2" stroke-linecap="round">
+    <path d="M29 42 h13 M29 53 h13 M29 64 h13"/>
+    <path d="M58 44 h36 M58 57 h36 M58 70 h25 M58 83 h31"/>
+  </g>
+</svg>

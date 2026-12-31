@@ -1,0 +1,163 @@
+import SwiftUI
+
+/// 1枚のタブの中身: サイドバー｜（タブ列＋本体）、キー操作
+struct BrowserContentView<TabBar: View>: View {
+    let model: BrowserModel
+    /// 活性ペインのタブかどうか（表示時にフォーカスを取るのは活性ペインだけ）
+    let isActive: Bool
+    /// サイドバーの幅はウィンドウ内の全ペインで共有する
+    let window: WindowState
+    @ViewBuilder let tabBar: () -> TabBar
+    /// キー操作のフォーカスを得たときに呼ぶ（ペインの活性化）
+    let onActivate: () -> Void
+    /// キー操作（スペース、↑↓、Return）を受けるフォーカス
+    @FocusState private var focused: Bool
+    @AppStorage(SettingsKey.showPathBar) private var showPathBar = false
+
+    private struct FocusRequest: Equatable {
+        let tab: UUID
+        let count: Int
+    }
+
+    var body: some View {
+        @Bindable var window = window
+        SplitPair(axis: .horizontal, firstSize: $window.sidebarWidth, minFirst: 120, minSecond: 300, dividerStyle: .line) {
+            SidebarView(model: model, window: window)
+        } second: {
+            VStack(spacing: 0) {
+                // 分割中の操作対象を示す線は、タブの上余白に重ねず独立した行にする。
+                if window.layout != .single {
+                    (isActive ? Theme.accent : Theme.border).frame(height: 2).allowsHitTesting(false)
+                }
+                tabBar()
+                Group {
+                    switch model.viewStyle {
+                    case .list: FileListView(model: model)
+                    case .icons: FileIconView(model: model)
+                    }
+                }
+                .id(model.id)
+                if showPathBar { PathBarView(model: model) }
+            }
+            .fileDrop(model: model, into: model.currentFolder)
+        }
+        .focusable()
+        .focusEffectDisabled()
+        .focused($focused)
+        .onChange(of: isActive, initial: true) { _, active in
+            if active { focused = true }
+        }
+        .onChange(of: model.id) { _, _ in
+            if isActive { focused = true }
+        }
+        .onChange(of: focused) { _, focused in if focused { onActivate() } }
+        // 名前変更が終わったら、テキスト欄に移っていたフォーカスを本体へ戻す
+        .onChange(of: model.renaming) { _, renaming in
+            if isActive && renaming == nil { focused = true }
+        }
+        // 移動元で隣のタブに切り替わったとき、以前のフォーカス要求を再実行しない。
+        .onChange(of: FocusRequest(tab: model.id, count: model.focusRequest)) { old, new in
+            if old.tab == new.tab { focused = true }
+        }
+        .onKeyPress(.space) {
+            guard model.renaming == nil else { return .ignored }
+            QuickLook.shared.toggle(model.selectedURLs)
+            return .handled
+        }
+        .onKeyPress(.upArrow) {
+            guard model.renaming == nil else { return .ignored }
+            model.moveSelection(by: -1)
+            return .handled
+        }
+        .onKeyPress(.downArrow) {
+            guard model.renaming == nil else { return .ignored }
+            model.moveSelection(by: 1)
+            return .handled
+        }
+        // ←→ で選択中のフォルダを畳む／展開する（リスト表示のみ）
+        .onKeyPress(.rightArrow) { expandSelection(true) }
+        .onKeyPress(.leftArrow) { expandSelection(false) }
+        .onKeyPress(.return) {
+            guard model.renaming == nil, model.selection.count == 1 else { return .ignored }
+            model.beginRename()
+            return .handled
+        }
+        .modifier(DeletionConfirmation(model: model))
+        .alert("フォルダを開けませんでした", isPresented: Binding(
+            get: { model.accessDeniedFolder != nil }, set: { if !$0 { model.accessDeniedFolder = nil } }),
+            presenting: model.accessDeniedFolder
+        ) { _ in
+            Button("「ファイルとフォルダ」を開く") {
+                let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")!
+                NSWorkspace.shared.open(url)
+            }
+            Button("閉じる", role: .cancel) {}
+        } message: { folder in
+            Text("「\(folder.lastPathComponent)」を読み取る権限がありません。システム設定の「ファイルとフォルダ」で Lucenfolio の許可を確認してください。\n\nフォルダ自体のアクセス権は、Finder の「情報を見る」で確認できます。")
+        }
+        .alert("操作できませんでした", isPresented: Binding(
+            get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })
+        ) {
+            Button("OK") { model.errorMessage = nil }
+        } message: {
+            Text(model.errorMessage ?? "")
+        }
+    }
+}
+
+/// 操作元のタブを表示しているウィンドウにだけ、確認シートを出す。
+struct DeletionConfirmation: ViewModifier {
+    @Bindable var model: BrowserModel
+
+    func body(content: Content) -> some View {
+        content.sheet(item: $model.pendingDeletion) { request in
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(verbatim: request.confirmationTitle).font(.headline)
+                    Text(request.confirmationMessage).font(.system(size: 12))
+                }
+                .padding(.horizontal, 6)
+                .fixedSize(horizontal: false, vertical: true)
+
+                HStack(spacing: 8) {
+                    Button(role: .cancel) { model.pendingDeletion = nil } label: {
+                        Text("キャンセル")
+                            .frame(maxWidth: .infinity, minHeight: 28)
+                            .background(.primary.opacity(0.08), in: Capsule())
+                    }
+                    .keyboardShortcut(.defaultAction)
+                    Button(role: .destructive) { model.confirmDeletion(request) } label: {
+                        Text("削除")
+                            .foregroundStyle(.red)
+                            .frame(maxWidth: .infinity, minHeight: 28)
+                            .background(.red.opacity(0.2), in: Capsule())
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+            .frame(width: 228)
+            .padding(16)
+            .onExitCommand { model.pendingDeletion = nil }
+        }
+    }
+}
+
+extension BrowserContentView {
+    private func expandSelection(_ expand: Bool) -> KeyPress.Result {
+        guard model.renaming == nil, model.viewStyle == .list else { return .ignored }
+        for item in model.items where model.selection.contains(item.id) && item.isBrowsable
+            && model.isExpanded(item) != expand {
+            model.toggleExpand(item)
+        }
+        return .handled
+    }
+}
+
+struct BrowserKey: FocusedValueKey { typealias Value = BrowserModel }
+
+extension FocusedValues {
+    var browser: BrowserModel? {
+        get { self[BrowserKey.self] }
+        set { self[BrowserKey.self] = newValue }
+    }
+}
