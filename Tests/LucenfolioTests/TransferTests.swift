@@ -43,6 +43,38 @@ final class TransferTests: XCTestCase {
         }
     }
 
+    func testScrollAnchorStaysWithinShortenedList() async throws {
+        let folder = try dir("folder")
+        for name in ["folder/a", "folder/b", "folder/c", "x"] { try file(name) }
+        try await MainActor.run {
+            let model = BrowserModel(start: root)
+            let id = { (name: String) in try XCTUnwrap(model.items.first { $0.url.lastPathComponent == name }).id }
+            let toggle = { model.toggleExpand(try XCTUnwrap(model.items.first)) }
+            // 元の位置が一覧の末尾を越えるときは、残った項目のうち最も近いものに合わせ直す
+            try toggle()
+            model.scrollAnchor = try id("c")
+            try toggle()
+            XCTAssertEqual(model.scrollAnchor, try id("folder"))
+            XCTAssertEqual(model.listGeneration, 1)
+            // 先頭の項目が残るなら、その項目を保つ
+            try toggle()
+            model.scrollAnchor = try id("x")
+            try toggle()
+            XCTAssertEqual(model.scrollAnchor, try id("x"))
+            XCTAssertEqual(model.listGeneration, 2)
+            // 位置が一覧に収まるなら作り直さない
+            try toggle()
+            model.scrollAnchor = try id("a")
+            try toggle()
+            XCTAssertEqual(model.listGeneration, 2)
+            // 別のフォルダへ移ったときは、前の位置を引き継がない
+            model.scrollAnchor = try id("x")
+            model.go(to: folder)
+            XCTAssertNil(model.scrollAnchor)
+            XCTAssertEqual(model.listGeneration, 2)
+        }
+    }
+
     func testTrashCancellationInvalidatesOnlyThatRequest() async throws {
         let item = try file("a")
         let other = try file("b")

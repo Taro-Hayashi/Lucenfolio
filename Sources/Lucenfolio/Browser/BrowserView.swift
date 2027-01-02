@@ -19,6 +19,12 @@ struct BrowserContentView<TabBar: View>: View {
         let count: Int
     }
 
+    private struct ListIdentity: Hashable {
+        let tab: UUID
+        let folder: URL
+        let generation: Int
+    }
+
     var body: some View {
         SidebarSplit(model: showsSidebar ? model : nil, window: window) {
             VStack(spacing: 0) {
@@ -33,7 +39,8 @@ struct BrowserContentView<TabBar: View>: View {
                     case .icons: FileIconView(model: model)
                     }
                 }
-                .id(model.id)
+                // フォルダを移ったら一覧を作り直す。前のスクロール位置が残ると、項目の少ないフォルダで真っ白になる
+                .id(ListIdentity(tab: model.id, folder: model.current, generation: model.listGeneration))
                 if showPathBar { PathBarView(model: model) }
             }
             .fileDrop(model: model, into: model.currentFolder)

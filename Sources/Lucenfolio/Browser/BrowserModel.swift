@@ -25,6 +25,8 @@ final class BrowserModel: Identifiable {
     }
     /// タブを切り替えたときに先頭に戻す項目。スクロール中はビュー全体を更新しない。
     @ObservationIgnored var scrollAnchor: FileItem.ID?
+    /// 一覧が元のスクロール位置より短くなるたびに増え、ビューを作り直して scrollAnchor の位置から表示させる
+    private(set) var listGeneration = 0
     private(set) var items: [FileItem] = [] {
         didSet { rowIndex = Dictionary(uniqueKeysWithValues: items.enumerated().map { ($1.id, $0) }) }
     }
@@ -285,6 +287,7 @@ final class BrowserModel: Identifiable {
             var depths: [FileItem.ID: Int] = [:]
             try load(current, depth: 0, into: &list, depths: &depths)
             depth = depths
+            keepScrollAnchor(in: list)
             items = list
             selection = selection.filter { id in items.contains { $0.id == id } }
         } catch {
@@ -298,6 +301,15 @@ final class BrowserModel: Identifiable {
         for folder in watchers.keys where folder != currentFolder && (!expanded.contains(folder) || rowIndex[folder] == nil) {
             watchers.removeValue(forKey: folder)?.cancel()
         }
+    }
+
+    /// フォルダを畳むなどして一覧が元のスクロール位置より短くなると、何もない場所が表示されて真っ白になる。
+    /// 先頭に見えていた項目か、その上で残る最も近い項目へ合わせ直す
+    private func keepScrollAnchor(in list: [FileItem]) {
+        guard let scrollAnchor, let row = rowIndex[scrollAnchor], row >= list.count else { return }
+        let ids = Set(list.map(\.id))
+        self.scrollAnchor = items[...row].last { ids.contains($0.id) }?.id ?? list.first?.id
+        listGeneration &+= 1
     }
 
     /// 列挙中に完了したダウンロードも検知できるよう、読み込みの前に監視を始め、再読み込み中も維持する。
