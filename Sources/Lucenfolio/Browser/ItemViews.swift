@@ -12,7 +12,11 @@ struct ItemNameView: View {
             TextField(localized("column.name"), text: $model.renameText)
                 .textFieldStyle(.roundedBorder)
                 .focused($focused)
-                .onAppear { model.renameText = item.url.lastPathComponent; focused = true }
+                .onAppear {
+                    model.renameText = item.url.lastPathComponent
+                    // Return キーの処理中にフォーカスを移すと本体に残るので、処理が終わってから移す
+                    DispatchQueue.main.async { focused = true }
+                }
                 .onSubmit { model.finishRename() }
                 .onExitCommand { model.cancelRename() }
                 // 別の場所のクリックやウインドウの切り替えでフォーカスが外れたら確定する（Finder と同じ）

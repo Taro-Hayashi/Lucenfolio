@@ -103,7 +103,10 @@ struct BrowserCommands: Commands {
             Button(localized("menu.paste")) { if !editingText(#selector(NSText.paste(_:))) { model?.paste(move: false) } }.keyboardShortcut("v")
             Button(localized("menu.moveHere")) { model?.paste(move: true) }.keyboardShortcut("v", modifiers: [.command, .option])
             Divider()
-            Button(localized("menu.trash")) { model?.trashSelection() }.keyboardShortcut(.delete)
+            Button(localized("menu.trash")) {
+                if !editingText(#selector(NSResponder.deleteToBeginningOfLine(_:))) { model?.trashSelection() }
+            }
+            .keyboardShortcut(.delete)
             Button(localized("menu.selectAll")) {
                 if !editingText(#selector(NSText.selectAll(_:))) { model.map { $0.selection = Set($0.items.map(\.id)) } }
             }
