@@ -26,9 +26,10 @@ enum MenuScope: String, CaseIterable, Identifiable {
     /// メニューに入れられる項目（区切り線は別に何本でも入れられる）
     var available: [MenuCommand] {
         switch self {
-        case .selection: [.open, .openTab, .addSidebar, .quickLook, .trash, .info, .rename, .compress,
+        case .selection: [.open, .openTab, .addSidebar, .quickLook, .trash, .undoTrash, .info, .rename, .compress,
                           .duplicate, .copy, .copyPath, .paste, .newFolder, .reveal]
-        case .background: [.newFolder, .paste, .info, .sort, .showHidden, .reload, .copyPath, .reveal]
+        case .background: [.newFolder, .paste, .info, .sort, .showHidden, .reload, .copyPath, .reveal,
+                           .undoTrash, .openTrash, .emptyTrash]
         }
     }
 
@@ -45,6 +46,7 @@ enum MenuScope: String, CaseIterable, Identifiable {
 enum MenuCommand: String {
     case open, openTab, addSidebar, quickLook, trash, info, rename, compress, duplicate
     case copy, copyPath, paste, newFolder, reveal, sort, showHidden, reload, divider
+    case undoTrash, openTrash, emptyTrash
 
     var title: String {
         switch self {
@@ -53,6 +55,9 @@ enum MenuCommand: String {
         case .addSidebar: localized("menu.addSidebar")
         case .quickLook: "Quick Look"
         case .trash: localized("menu.trash")
+        case .undoTrash: localized("trash.undo")
+        case .openTrash: localized("trash.open")
+        case .emptyTrash: localized("trash.emptyMenu")
         case .info: localized("menu.info")
         case .rename: localized("menu.rename")
         case .compress: localized("menu.compress")

@@ -382,7 +382,7 @@ enum FileOperations {
     }
 
     /// 一覧に並ぶ項目と同じ形の URL（フォルダは末尾に / が付く）。選択や名前変更の対象の照合に使う
-    private static func listed(_ url: URL) -> URL {
+    static func listed(_ url: URL) -> URL {
         let isDirectory = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
         return URL(fileURLWithPath: url.path, isDirectory: isDirectory)
     }

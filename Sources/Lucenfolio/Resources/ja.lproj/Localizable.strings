@@ -215,3 +215,22 @@
 "transfer.moveMany" = "%ld項目を移動中…";
 "transfer.duplicateMany" = "%ld項目を複製中…";
 "transfer.compressMany" = "%ld項目を圧縮中…";
+
+"trash.undo" = "ゴミ箱から戻す";
+"trash.open" = "ゴミ箱を開く";
+"trash.emptyMenu" = "ゴミ箱を空にする…";
+"trash.emptyAction" = "ゴミ箱を空にする";
+"trash.empty" = "ゴミ箱は空です";
+"trash.confirm" = "ゴミ箱を空にしてもよろしいですか?";
+"trash.confirmOne" = "%ld項目がすぐに削除されます。この操作は取り消せません。";
+"trash.confirmMany" = "%ld項目がすぐに削除されます。この操作は取り消せません。";
+"trash.failed" = "%ld項目を削除できませんでした";
+"trash.gone" = "「%@」はゴミ箱に見つかりません。";
+"trash.noFolder" = "「%@」を戻せませんでした。元のフォルダ（%@）がありません。";
+"trash.noAccess" = "ゴミ箱を読み取る権限がありません";
+"trash.noAccessDetail" = "システム設定の「フルディスクアクセス」で Lucenfolio を許可すると、ゴミ箱の中身を表示したり、空にしたりできます。許可した後は Lucenfolio を開き直してください。";
+"trash.openSettings" = "「フルディスクアクセス」を開く";
+"trash.openInFinder" = "Finderで開く";
+"trash.undoMenu" = "“ゴミ箱に入れる”を取り消す";
+"menu.undo" = "取り消す";
+"menu.redo" = "やり直す";

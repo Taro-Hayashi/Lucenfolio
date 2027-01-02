@@ -277,6 +277,16 @@ final class BrowserModel: Identifiable {
         }
     }
 
+    /// 一覧にある項目だけを選択し、見える位置までスクロールする
+    func reveal(_ urls: [URL]) {
+        let visible = items.map(\.id).filter(Set(urls).contains)
+        guard let first = visible.first else { return }
+        selection = Set(visible)
+        anchor = first
+        revealed = first
+        revealRequest &+= 1
+    }
+
     func requestFocus() { focusRequest &+= 1 }
 
     /// クリックでの選択（⌘で追加・解除、⇧で範囲）

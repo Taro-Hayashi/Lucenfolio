@@ -28,11 +28,18 @@ struct LucenfolioApp: App {
 
 private struct SettingsCommands: Commands {
     @Environment(\.openSettings) private var openSettings
+    @FocusedValue(\.browser) private var model
 
     var body: some Commands {
         CommandGroup(replacing: .appSettings) {
             Button(localized("menu.settings")) { openSettings() }
                 .keyboardShortcut(",")
+        }
+        CommandGroup(after: .appSettings) {
+            Divider()
+            Button(localized("trash.open")) { model?.openTrash() }.disabled(model == nil)
+            Button(localized("trash.emptyMenu")) { Trash.empty() }
+                .keyboardShortcut(.delete, modifiers: [.command, .shift])
         }
     }
 }
@@ -69,6 +76,8 @@ struct BrowserCommands: Commands {
     @AppStorage(SettingsKey.shareSidebar) private var shareSidebar = false
     @AppStorage(SettingsKey.showNetwork) private var showNetwork = true
 
+    private var undoesTrash: Bool { model?.renaming == nil && model != nil && TrashHistory.shared.canUndo }
+
     /// 名前変更などでテキスト欄を編集中なら、その欄に標準の編集操作を送って true を返す
     @discardableResult
     private func editingText(_ action: Selector) -> Bool {
@@ -98,6 +107,15 @@ struct BrowserCommands: Commands {
             Button(localized("menu.closeTab")) { window?.closeTabInActivePane() }.keyboardShortcut("w")
             Button(localized("menu.closeWindow")) { NSApp.keyWindow?.performClose(nil) }
                 .keyboardShortcut("w", modifiers: [.command, .shift])
+        }
+        CommandGroup(replacing: .undoRedo) {
+            // Finder と同じく ⌘Z でゴミ箱から戻す。文字の編集中は、その欄の入力を取り消す
+            Button(localized(undoesTrash ? "trash.undoMenu" : "menu.undo")) {
+                if !editingText(Selector(("undo:"))) { model?.undoTrash() }
+            }
+            .keyboardShortcut("z")
+            Button(localized("menu.redo")) { editingText(Selector(("redo:"))) }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
         }
         CommandGroup(replacing: .pasteboard) {
             // 名前変更中はテキスト欄の文字に対する操作にする

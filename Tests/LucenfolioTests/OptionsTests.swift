@@ -98,7 +98,8 @@ final class OptionsTests: XCTestCase {
     @MainActor func testContextMenuEditsAreSaved() async {
         let store = ContextMenuStore(defaults: defaults)
         XCTAssertEqual(store.commands(.selection), MenuScope.selection.defaults)
-        XCTAssertEqual(store.unused(.background), [.showHidden, .reload, .copyPath, .reveal])
+        XCTAssertEqual(store.unused(.background), [.showHidden, .reload, .copyPath, .reveal,
+                                                     .undoTrash, .openTrash, .emptyTrash])
 
         for entry in store.entries(.background).dropFirst(2) { store.remove(entry.id, from: .background) }
         XCTAssertEqual(store.commands(.background), [.newFolder, .paste])
@@ -243,4 +244,90 @@ final class OptionsTests: XCTestCase {
         XCTAssertEqual(NetworkServer.sorted(servers, by: order).map(\.name), ["c", "a", "b", "d"])
     }
 
+    // MARK: ゴミ箱
+
+    /// 実際のゴミ箱の代わりに、フォルダへ移して記録する
+    @MainActor private func discard(_ names: [String], into trash: URL, history: TrashHistory) throws {
+        history.record(try names.map { name in
+            let original = root.appendingPathComponent(name), trashed = trash.appendingPathComponent(name)
+            try FileManager.default.moveItem(at: original, to: trashed)
+            return .init(original: original, trashed: trashed)
+        })
+    }
+
+    private func text(_ name: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(name), encoding: .utf8)
+    }
+
+    @MainActor func testUndoTrashRestoresLatestBatchFirst() async throws {
+        let trash = root.appendingPathComponent("trash", isDirectory: true)
+        try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
+        let history = TrashHistory()
+        XCTAssertFalse(history.canUndo)
+        XCTAssertTrue(history.undo().restored.isEmpty)
+        try discard(["a.txt", "c"], into: trash, history: history)
+        try discard(["child"], into: trash, history: history)
+
+        let first = history.undo()
+        XCTAssertNil(first.error)
+        XCTAssertEqual(names(first.restored), ["child"])
+        XCTAssertTrue(first.restored[0].hasDirectoryPath)
+        // 同じ名前があれば上書きせず、番号を付けて戻す
+        try Data("newer".utf8).write(to: root.appendingPathComponent("a.txt"))
+        let second = history.undo()
+        XCTAssertNil(second.error)
+        XCTAssertEqual(names(second.restored), ["a 2.txt", "c"])
+        XCTAssertEqual(try text("a.txt"), "newer")
+        XCTAssertEqual(try text("a 2.txt"), "x")
+        XCTAssertFalse(history.canUndo)
+    }
+
+    @MainActor func testUndoTrashFailuresKeepWhatCanStillBeRestored() async throws {
+        let fm = FileManager.default
+        let trash = root.appendingPathComponent("trash", isDirectory: true)
+        try fm.createDirectory(at: trash, withIntermediateDirectories: true)
+        let history = TrashHistory()
+        let inner = child.appendingPathComponent("inner"), trashedInner = trash.appendingPathComponent("inner")
+        try Data("inner".utf8).write(to: trashedInner)
+        history.record([.init(original: inner, trashed: trashedInner)])
+        try fm.removeItem(at: child)
+        XCTAssertNotNil(history.undo().error)
+        XCTAssertTrue(history.canUndo)
+        try fm.createDirectory(at: child, withIntermediateDirectories: true)
+        XCTAssertNil(history.undo().error)
+        XCTAssertEqual(try String(contentsOf: inner, encoding: .utf8), "inner")
+
+        // 空にした後に同じ名前で入った別の項目は戻さない
+        try discard(["a.txt"], into: trash, history: history)
+        try fm.moveItem(at: trash.appendingPathComponent("a.txt"), to: root.appendingPathComponent("moved"))
+        try Data("other".utf8).write(to: trash.appendingPathComponent("a.txt"))
+        let result = history.undo()
+        XCTAssertNotNil(result.error)
+        XCTAssertTrue(result.restored.isEmpty)
+        XCTAssertFalse(history.canUndo)
+        XCTAssertFalse(fm.fileExists(atPath: root.appendingPathComponent("a.txt").path))
+    }
+
+    @MainActor func testEmptyingDeletesOnlyTrashContents() async throws {
+        let fm = FileManager.default
+        let trash = root.appendingPathComponent("trash", isDirectory: true)
+        try fm.createDirectory(at: trash, withIntermediateDirectories: true)
+        try Data().write(to: trash.appendingPathComponent(".DS_Store"))
+        let history = TrashHistory()
+        try discard(["a.txt", ".hidden"], into: trash, history: history)
+        try fm.createSymbolicLink(at: trash.appendingPathComponent("link"), withDestinationURL: child)
+        try Data().write(to: child.appendingPathComponent("keep"))
+        let linked = root.appendingPathComponent("linked", isDirectory: false)
+        try fm.createSymbolicLink(at: linked, withDestinationURL: child)
+
+        let items = Trash.contents(of: [trash, linked, root.appendingPathComponent("missing")])
+        XCTAssertEqual(Set(names(items)), ["a.txt", ".hidden", "link"])
+        let result = Trash.delete(items + [trash.appendingPathComponent("vanished")])
+        XCTAssertNotNil(result.error)
+        XCTAssertEqual(result.deleted.count, 3)
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: trash.path), [".DS_Store"])
+        XCTAssertTrue(fm.fileExists(atPath: child.appendingPathComponent("keep").path))
+        history.prune()
+        XCTAssertFalse(history.canUndo)
+    }
 }

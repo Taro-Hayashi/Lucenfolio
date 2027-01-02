@@ -268,6 +268,7 @@ struct SelectionMenu: View {
             case .addSidebar: Button(command.title) { if let folder { SidebarStore.shared.addFavorite(folder) } }
             case .paste: Button(command.title) { model.paste(move: false) }.disabled(Pasteboard.read().isEmpty)
             case .newFolder: Button(command.title) { model.makeNewFolder() }
+            case .undoTrash: Button(command.title) { model.undoTrash() }.disabled(!TrashHistory.shared.canUndo)
             default: Button(command.title) { run { perform(command) } }
             }
         }
@@ -285,7 +286,7 @@ struct SelectionMenu: View {
         case .copy: model.copySelection()
         case .copyPath: Pasteboard.writePaths(model.selectedURLs)
         case .reveal: model.revealInFinder()
-        case .openTab, .addSidebar, .paste, .newFolder, .sort, .showHidden,
+        case .openTab, .addSidebar, .paste, .newFolder, .undoTrash, .openTrash, .emptyTrash, .sort, .showHidden,
              .reload, .divider: break
         }
     }
@@ -315,6 +316,9 @@ struct BackgroundMenu: View {
             case .newFolder: Button(command.title) { model.makeNewFolder() }
             case .paste: Button(command.title) { model.paste(move: false) }.disabled(Pasteboard.read().isEmpty)
             case .info: Button(command.title) { model.showFolderInfo() }
+            case .undoTrash: Button(command.title) { model.undoTrash() }.disabled(!TrashHistory.shared.canUndo)
+            case .openTrash: Button(command.title) { model.openTrash() }
+            case .emptyTrash: Button(command.title) { Trash.empty() }
             case .sort: SortMenu(model: model)
             case .showHidden: Toggle(command.title, isOn: Binding(get: { model.showHidden }, set: { _ in model.toggleHidden() }))
             case .reload: Button(command.title) { model.reload() }

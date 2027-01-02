@@ -215,3 +215,22 @@
 "transfer.moveMany" = "Moving %ld items…";
 "transfer.duplicateMany" = "Duplicating %ld items…";
 "transfer.compressMany" = "Compressing %ld items…";
+
+"trash.undo" = "Put Back from Trash";
+"trash.open" = "Open Trash";
+"trash.emptyMenu" = "Empty Trash…";
+"trash.emptyAction" = "Empty Trash";
+"trash.empty" = "The Trash is empty";
+"trash.confirm" = "Are you sure you want to empty the Trash?";
+"trash.confirmOne" = "%ld item will be deleted immediately. You can’t undo this action.";
+"trash.confirmMany" = "%ld items will be deleted immediately. You can’t undo this action.";
+"trash.failed" = "Couldn’t delete some items (%ld)";
+"trash.gone" = "“%@” is no longer in the Trash.";
+"trash.noFolder" = "Couldn’t put back “%@”. Its original folder (%@) no longer exists.";
+"trash.noAccess" = "Lucenfolio Can’t Read the Trash";
+"trash.noAccessDetail" = "To view or empty the Trash, allow Lucenfolio under Full Disk Access in System Settings, then reopen Lucenfolio.";
+"trash.openSettings" = "Open Full Disk Access";
+"trash.openInFinder" = "Open in Finder";
+"trash.undoMenu" = "Undo Move to Trash";
+"menu.undo" = "Undo";
+"menu.redo" = "Redo";
