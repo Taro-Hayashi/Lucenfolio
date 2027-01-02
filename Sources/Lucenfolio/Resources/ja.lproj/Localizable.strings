@@ -33,6 +33,8 @@
 "menu.hidePath" = "パスバーを隠す";
 "menu.showPath" = "パスバーを表示";
 "menu.shareSidebar" = "サイドバーを共有";
+"menu.pathPosition" = "パスバーの位置";
+"menu.statusBar" = "ステータスバーを表示";
 "menu.openTab" = "新規タブで開く";
 "menu.addSidebar" = "サイドバーに追加";
 "menu.removeSidebar" = "サイドバーから削除";
@@ -55,6 +57,11 @@
 "sidebar.add" = "「%@」を追加";
 "sidebar.eject" = "\"%@\" を取り出す";
 "sidebar.ejectFailed" = "「%@」を取り出せませんでした";
+"path.top" = "タブバーの下";
+"path.bottom" = "ウインドウの下端";
+"status.item" = "%ld項目";
+"status.items" = "%ld項目";
+"status.capacity" = "%@ 空き / %@";
 
 "column.name" = "名前";
 "column.modified" = "変更日";

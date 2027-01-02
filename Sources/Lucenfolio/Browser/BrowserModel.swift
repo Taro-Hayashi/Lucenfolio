@@ -57,6 +57,8 @@ final class BrowserModel: Identifiable {
     private(set) var revealed: FileItem.ID?
     /// 選択解除後に同じ項目を選び直したときも、一覧にスクロールを要求する。
     private(set) var revealRequest = 0
+    /// 読み込むたびに増える（空き容量の読み直しの合図）
+    private(set) var revision = 0
     var errorMessage: String?
     var pendingDeletion: FileOperations.PendingDeletion?
     var accessDeniedFolder: URL?
@@ -128,6 +130,8 @@ final class BrowserModel: Identifiable {
     var isVirtual: Bool { ICloudDrive.isRoot(current) }
     /// ファイル操作（ペースト、新規フォルダ、ドロップ）の対象になる実体のフォルダ
     var currentFolder: URL { isVirtual ? ICloudDrive.cloudDocs : current }
+    /// フォルダ直下の項目数（展開したフォルダの中身は数えない）
+    var itemCount: Int { items.count { depth[$0.id] == 0 } }
     var selectedURLs: [URL] { items.filter { selection.contains($0.id) }.map(\.url) }
 
     func go(to url: URL) {
@@ -325,6 +329,7 @@ final class BrowserModel: Identifiable {
     func reload() {
         pendingReload?.cancel()
         pendingReload = nil
+        revision &+= 1
         do {
             var list: [FileItem] = []
             var depths: [FileItem.ID: Int] = [:]

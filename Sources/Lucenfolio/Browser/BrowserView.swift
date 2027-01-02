@@ -13,6 +13,8 @@ struct BrowserContentView<TabBar: View>: View {
     /// キー操作（スペース、↑↓、Return）を受けるフォーカス
     @FocusState private var focused: Bool
     @AppStorage(SettingsKey.showPathBar) private var showPathBar = false
+    @AppStorage(SettingsKey.pathBarPosition) private var pathBarPosition = PathBarPosition.bottom
+    @AppStorage(SettingsKey.showStatusBar) private var showStatusBar = true
 
     private struct FocusRequest: Equatable {
         let tab: UUID
@@ -33,6 +35,7 @@ struct BrowserContentView<TabBar: View>: View {
                     (isActive ? Theme.accent : Theme.border).frame(height: 2).allowsHitTesting(false)
                 }
                 tabBar()
+                if showPathBar, pathBarPosition == .top { PathBarView(model: model, position: .top) }
                 Group {
                     switch model.viewStyle {
                     case .list: FileListView(model: model)
@@ -41,7 +44,12 @@ struct BrowserContentView<TabBar: View>: View {
                 }
                 // フォルダを移ったら一覧を作り直す。前のスクロール位置が残ると、項目の少ないフォルダで真っ白になる
                 .id(ListIdentity(tab: model.id, folder: model.current, generation: model.listGeneration))
-                if showPathBar { PathBarView(model: model) }
+                // 下端はパスバーを優先し、ないときに項目数と空き容量を出す
+                if showPathBar, pathBarPosition == .bottom {
+                    PathBarView(model: model, position: .bottom)
+                } else if showStatusBar {
+                    StatusBarView(model: model)
+                }
             }
             .fileDrop(model: model, into: model.currentFolder)
         }

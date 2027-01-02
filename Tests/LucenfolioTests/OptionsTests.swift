@@ -71,6 +71,28 @@ final class OptionsTests: XCTestCase {
         XCTAssertEqual(FileIconView.columnCount(in: 10), 1)
     }
 
+    // MARK: ステータスバー
+
+    @MainActor func testStatusCountsOnlyTheFolderItself() async throws {
+        try Data().write(to: child.appendingPathComponent("inner"))
+        let model = BrowserModel(start: root, defaults: defaults)
+        XCTAssertEqual(model.itemCount, 4)
+        model.toggleExpand(try XCTUnwrap(model.items.first { $0.isBrowsable }))
+        XCTAssertEqual(model.items.count, 5)
+        XCTAssertEqual(model.itemCount, 4)
+        let revision = model.revision
+        model.toggleHidden()
+        XCTAssertEqual(model.itemCount, 5)
+        XCTAssertGreaterThan(model.revision, revision)
+    }
+
+    func testVolumeCapacity() throws {
+        let capacity = try XCTUnwrap(VolumeCapacity(path: root.path))
+        XCTAssertGreaterThan(capacity.total, 0)
+        XCTAssertTrue((1...capacity.total).contains(capacity.available))
+        XCTAssertNil(VolumeCapacity(path: root.appendingPathComponent("missing").path))
+    }
+
     // MARK: 状態の記憶
 
     @MainActor func testNewTabsUseTheLastDisplayOptions() async {

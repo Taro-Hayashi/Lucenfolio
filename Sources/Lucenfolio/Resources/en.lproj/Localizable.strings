@@ -33,6 +33,8 @@
 "menu.hidePath" = "Hide Path Bar";
 "menu.showPath" = "Show Path Bar";
 "menu.shareSidebar" = "Share Sidebar";
+"menu.pathPosition" = "Path Bar Position";
+"menu.statusBar" = "Show Status Bar";
 "menu.openTab" = "Open in New Tab";
 "menu.addSidebar" = "Add to Sidebar";
 "menu.removeSidebar" = "Remove from Sidebar";
@@ -55,6 +57,11 @@
 "sidebar.add" = "Add “%@”";
 "sidebar.eject" = "Eject “%@”";
 "sidebar.ejectFailed" = "Couldn’t eject “%@”";
+"path.top" = "Below Tab Bar";
+"path.bottom" = "Bottom of Window";
+"status.item" = "%ld item";
+"status.items" = "%ld items";
+"status.capacity" = "%@ available of %@";
 
 "column.name" = "Name";
 "column.modified" = "Date Modified";

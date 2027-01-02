@@ -95,6 +95,9 @@ enum SettingsKey {
     static let reverseTabScroll = "reverseTabScroll"
     /// パスバーを表示する（既定はオフ）
     static let showPathBar = "showPathBar"
+    static let pathBarPosition = "pathBarPosition"
+    /// パスバーが下端にないとき、項目数と空き容量を表示する（既定はオン）
+    static let showStatusBar = "showStatusBar"
     /// 起動時に前回のタブとフォルダを開く（既定はオン）
     static let restoreSession = "restoreSession"
     static let session = "windowSession"

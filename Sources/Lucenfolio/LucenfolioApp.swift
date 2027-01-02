@@ -64,6 +64,8 @@ struct BrowserCommands: Commands {
     @FocusedValue(\.windowState) private var window
     @AppStorage(SettingsKey.alwaysShowTabBar) private var alwaysShowTabBar = false
     @AppStorage(SettingsKey.showPathBar) private var showPathBar = false
+    @AppStorage(SettingsKey.pathBarPosition) private var pathBarPosition = PathBarPosition.bottom
+    @AppStorage(SettingsKey.showStatusBar) private var showStatusBar = true
     @AppStorage(SettingsKey.shareSidebar) private var shareSidebar = false
 
     /// 名前変更などでテキスト欄を編集中なら、その欄に標準の編集操作を送って true を返す
@@ -140,6 +142,12 @@ struct BrowserCommands: Commands {
             Divider()
             Toggle(localized("menu.tabBar"), isOn: $alwaysShowTabBar)
             Button(showPathBar ? localized("menu.hidePath") : localized("menu.showPath")) { showPathBar.toggle() }
+            Picker(localized("menu.pathPosition"), selection: $pathBarPosition) {
+                ForEach(PathBarPosition.allCases) { Text($0.label).tag($0) }
+            }
+            .disabled(!showPathBar)
+            Toggle(localized("menu.statusBar"), isOn: $showStatusBar)
+                .disabled(showPathBar && pathBarPosition == .bottom)
             Toggle(localized("menu.shareSidebar"), isOn: $shareSidebar)
             Divider()
             if let model { SortMenu(model: model) }
