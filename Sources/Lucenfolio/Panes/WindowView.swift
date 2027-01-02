@@ -184,7 +184,7 @@ private struct ConnectServerView: View {
         guard !connecting else { return }
         connecting = true
         error = nil
-        servers.mount(text) { message in
+        servers.mount(text) { message, _ in
             connecting = false
             if let message { error = message } else { dismiss() }
         }

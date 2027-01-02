@@ -28,11 +28,18 @@ struct LucenfolioApp: App {
 
 private struct SettingsCommands: Commands {
     @Environment(\.openSettings) private var openSettings
+    @FocusedValue(\.browser) private var model
 
     var body: some Commands {
         CommandGroup(replacing: .appSettings) {
             Button(localized("menu.settings")) { openSettings() }
                 .keyboardShortcut(",")
+        }
+        CommandGroup(after: .appSettings) {
+            Divider()
+            Button(localized("trash.open")) { model?.openTrash() }.disabled(model == nil)
+            Button(localized("trash.emptyMenu")) { Trash.empty() }
+                .keyboardShortcut(.delete, modifiers: [.command, .shift])
         }
     }
 }
@@ -64,7 +71,12 @@ struct BrowserCommands: Commands {
     @FocusedValue(\.windowState) private var window
     @AppStorage(SettingsKey.alwaysShowTabBar) private var alwaysShowTabBar = false
     @AppStorage(SettingsKey.showPathBar) private var showPathBar = false
+    @AppStorage(SettingsKey.pathBarPosition) private var pathBarPosition = PathBarPosition.bottom
+    @AppStorage(SettingsKey.showStatusBar) private var showStatusBar = true
     @AppStorage(SettingsKey.shareSidebar) private var shareSidebar = false
+    @AppStorage(SettingsKey.showNetwork) private var showNetwork = true
+
+    private var undoesTrash: Bool { model?.renaming == nil && model != nil && TrashHistory.shared.canUndo }
 
     /// 名前変更などでテキスト欄を編集中なら、その欄に標準の編集操作を送って true を返す
     @discardableResult
@@ -95,6 +107,15 @@ struct BrowserCommands: Commands {
             Button(localized("menu.closeTab")) { window?.closeTabInActivePane() }.keyboardShortcut("w")
             Button(localized("menu.closeWindow")) { NSApp.keyWindow?.performClose(nil) }
                 .keyboardShortcut("w", modifiers: [.command, .shift])
+        }
+        CommandGroup(replacing: .undoRedo) {
+            // Finder と同じく ⌘Z でゴミ箱から戻す。文字の編集中は、その欄の入力を取り消す
+            Button(localized(undoesTrash ? "trash.undoMenu" : "menu.undo")) {
+                if !editingText(Selector(("undo:"))) { model?.undoTrash() }
+            }
+            .keyboardShortcut("z")
+            Button(localized("menu.redo")) { editingText(Selector(("redo:"))) }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
         }
         CommandGroup(replacing: .pasteboard) {
             // 名前変更中はテキスト欄の文字に対する操作にする
@@ -133,14 +154,21 @@ struct BrowserCommands: Commands {
             Button(localized("menu.list")) { model?.viewStyle = .list }.keyboardShortcut("1")
             Button(localized("menu.icons")) { model?.viewStyle = .icons }.keyboardShortcut("2")
             Button(model?.showHidden == true ? localized("menu.hideHidden") : localized("menu.showHidden")) {
-                model.map { $0.showHidden.toggle(); $0.reload() }
+                model?.toggleHidden()
             }
             .keyboardShortcut(".", modifiers: [.command, .shift])
             Button(localized("menu.reload")) { model?.reload() }.keyboardShortcut("r")
             Divider()
             Toggle(localized("menu.tabBar"), isOn: $alwaysShowTabBar)
             Button(showPathBar ? localized("menu.hidePath") : localized("menu.showPath")) { showPathBar.toggle() }
+            Picker(localized("menu.pathPosition"), selection: $pathBarPosition) {
+                ForEach(PathBarPosition.allCases) { Text($0.label).tag($0) }
+            }
+            .disabled(!showPathBar)
+            Toggle(localized("menu.statusBar"), isOn: $showStatusBar)
+                .disabled(showPathBar && pathBarPosition == .bottom)
             Toggle(localized("menu.shareSidebar"), isOn: $shareSidebar)
+            Toggle(localized("menu.showNetwork"), isOn: $showNetwork)
             Divider()
             if let model { SortMenu(model: model) }
             Divider()

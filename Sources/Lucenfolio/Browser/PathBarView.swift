@@ -1,8 +1,21 @@
 import SwiftUI
 
+/// パスバーの位置。上ならタブバーの下、下ならペインの下端
+enum PathBarPosition: String, CaseIterable, Identifiable {
+    case top, bottom
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .top: localized("path.top")
+        case .bottom: localized("path.bottom")
+        }
+    }
+}
+
 /// Finder のパスバー。表示中のフォルダまでの経路をアイコンと名前で並べ、クリックでそのフォルダへ移る。フォルダへのドロップもできる
 struct PathBarView: View {
     let model: BrowserModel
+    let position: PathBarPosition
 
     /// 経路の 1 段。url が nil なら iCloud Drive の仮想フォルダ
     private struct Segment: Identifiable {
@@ -22,7 +35,7 @@ struct PathBarView: View {
                 .id(model.current)
         }
         .frame(height: 22)
-        .overlay(alignment: .top) { Theme.border.frame(height: 1) }
+        .overlay(alignment: position == .top ? .bottom : .top) { Theme.border.frame(height: 1) }
     }
 
     private var path: some View {

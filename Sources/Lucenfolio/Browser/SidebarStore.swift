@@ -8,6 +8,34 @@ struct FavoriteEntry: Codable, Identifiable, Equatable {
     var url: URL
 }
 
+/// サイドバーの見出しごとのまとまり。rawValue を保存するので変えない
+enum SidebarSection: String, CaseIterable {
+    case favorites, volumes, network
+
+    /// 保存した並び。知らない名前と重複は除き、新しく増えたものは末尾に足す
+    static func ordered(_ saved: [String]) -> [SidebarSection] {
+        var result: [SidebarSection] = []
+        for section in saved.compactMap(SidebarSection.init) + allCases where !result.contains(section) {
+            result.append(section)
+        }
+        return result
+    }
+
+    /// 上下に offset だけ動かしたときの移動先。隣のまとまりの半分を越えたら入れ替わる
+    static func destination(from index: Int, offset: CGFloat, heights: [CGFloat]) -> Int {
+        var target = index
+        var passed: CGFloat = 0
+        let step = offset < 0 ? -1 : 1
+        while heights.indices.contains(target + step) {
+            let height = heights[target + step]
+            guard abs(offset) > passed + height / 2 else { break }
+            passed += height
+            target += step
+        }
+        return target
+    }
+}
+
 /// サイドバーの内容。全ウィンドウ・ペインで共有し、変更は UserDefaults に保存する。
 /// 表示名はフォルダ名・ボリューム名のまま（Finder と同じ）で、並び順と表示・非表示だけを持つ
 @MainActor
@@ -27,6 +55,10 @@ final class SidebarStore {
         didSet { if hidden != oldValue { save(hidden, key: SettingsKey.hiddenVolumes) } }
     }
     private var mounted: [URL] = []
+    /// まとまりの並び順
+    private(set) var sections: [SidebarSection] {
+        didSet { UserDefaults.standard.set(sections.map(\.rawValue), forKey: SettingsKey.sectionOrder) }
+    }
 
     /// 表示するボリューム（保存した並び順、未登録のものは末尾）
     var volumes: [URL] { mounted.filter { hidden[Self.key(for: $0)] == nil } }
@@ -39,6 +71,7 @@ final class SidebarStore {
         favorites = Self.load([FavoriteEntry].self, key: SettingsKey.favorites) ?? Self.defaultFavorites
         volumeOrder = Self.load([String: Int].self, key: SettingsKey.volumeOrder) ?? [:]
         hidden = Self.load([String: String].self, key: SettingsKey.hiddenVolumes) ?? [:]
+        sections = SidebarSection.ordered(UserDefaults.standard.stringArray(forKey: SettingsKey.sectionOrder) ?? [])
         reloadVolumes()
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification] {
@@ -75,6 +108,12 @@ final class SidebarStore {
         let urls = [fm.homeDirectoryForCurrentUser] + dirs.compactMap { fm.urls(for: $0, in: .userDomainMask).first }
             + [URL(fileURLWithPath: "/Applications")]
         return urls.map { FavoriteEntry(url: $0) }
+    }
+
+    /// visible は表示中のまとまり。隠しているものは末尾に回す
+    func moveSection(from: Int, to: Int, visible: [SidebarSection]) {
+        guard from != to else { return }
+        sections = Self.moved(visible, from: from, to: to) + sections.filter { !visible.contains($0) }
     }
 
     // MARK: よく使う項目
@@ -157,7 +196,7 @@ final class SidebarStore {
 
     // MARK: 共通
 
-    private static func moved<T>(_ list: [T], from: Int, to: Int) -> [T] {
+    nonisolated static func moved<T>(_ list: [T], from: Int, to: Int) -> [T] {
         guard list.indices.contains(from), list.indices.contains(to), from != to else { return list }
         var result = list
         let item = result.remove(at: from)

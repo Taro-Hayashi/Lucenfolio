@@ -1,9 +1,9 @@
 import AppKit
 import Observation
 
-enum ViewStyle: String { case list, icons }
+enum ViewStyle: String, Codable { case list, icons }
 
-enum SortKey: CaseIterable {
+enum SortKey: String, Codable, CaseIterable {
     case name, modified, size, kind
 
     var title: String {
@@ -43,13 +43,22 @@ final class BrowserModel: Identifiable {
     private var anchor: FileItem.ID?
     var viewStyle = ViewStyle.list {
         // アイコン表示には階層がないので、展開を畳んでから切り替える
-        didSet { if viewStyle == .icons, !expanded.isEmpty { expanded.removeAll(); reload() } }
+        didSet {
+            if viewStyle == .icons, !expanded.isEmpty { expanded.removeAll(); reload() }
+            saveDisplay()
+        }
     }
-    var showHidden = false
+    var showHidden = false {
+        didSet { saveDisplay() }
+    }
+    /// アイコン表示の 1 行に並ぶ数（↑↓で上下の行へ移るため、ビューが設定する）
+    @ObservationIgnored var gridColumns = 1
     /// キー操作で選択した項目。見える位置までスクロールする
     private(set) var revealed: FileItem.ID?
     /// 選択解除後に同じ項目を選び直したときも、一覧にスクロールを要求する。
     private(set) var revealRequest = 0
+    /// 読み込むたびに増える（空き容量の読み直しの合図）
+    private(set) var revision = 0
     var errorMessage: String?
     var pendingDeletion: FileOperations.PendingDeletion?
     var accessDeniedFolder: URL?
@@ -65,14 +74,24 @@ final class BrowserModel: Identifiable {
     /// フォルダを新規タブで開く（所属するペインが設定する）
     var openInNewTab: ((URL) -> Void)?
 
+    @ObservationIgnored private let defaults: UserDefaults
     private var back: [URL] = []
     private var forward: [URL] = []
     @ObservationIgnored private var watchers: [URL: DispatchSourceFileSystemObject] = [:]
     @ObservationIgnored private var pendingReload: Task<Void, Never>?
     @ObservationIgnored private var settingsObserver: NSObjectProtocol?
 
-    init(start: URL = FileManager.default.homeDirectoryForCurrentUser) {
+    /// display を省くと、最後に選んだ表示方法で始める
+    init(start: URL = FileManager.default.homeDirectoryForCurrentUser, display: DisplayOptions? = nil,
+         defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         current = start
+        let display = display ?? DisplayOptions.load(from: defaults)
+        viewStyle = display.viewStyle
+        sortKey = display.sortKey
+        ascending = display.ascending
+        showHidden = display.showHidden
+        savesDisplay = true
         reload()
         settingsObserver = NotificationCenter.default.addObserver(
             forName: UserDefaults.didChangeNotification, object: nil, queue: .main
@@ -91,6 +110,13 @@ final class BrowserModel: Identifiable {
         for source in watchers.values { source.cancel() }
     }
 
+    var display: DisplayOptions {
+        DisplayOptions(viewStyle: viewStyle, sortKey: sortKey, ascending: ascending, showHidden: showHidden)
+    }
+    /// 保存した値を初期化で入れる間は、書き戻さない
+    @ObservationIgnored private var savesDisplay = false
+    private func saveDisplay() { if savesDisplay { display.save(to: defaults) } }
+
     /// 名前順のときフォルダを先頭にまとめるか（設定を写した値）
     private var foldersFirst = BrowserModel.foldersFirstSetting
     private static var foldersFirstSetting: Bool {
@@ -104,6 +130,8 @@ final class BrowserModel: Identifiable {
     var isVirtual: Bool { ICloudDrive.isRoot(current) }
     /// ファイル操作（ペースト、新規フォルダ、ドロップ）の対象になる実体のフォルダ
     var currentFolder: URL { isVirtual ? ICloudDrive.cloudDocs : current }
+    /// フォルダ直下の項目数（展開したフォルダの中身は数えない）
+    var itemCount: Int { items.count { depth[$0.id] == 0 } }
     var selectedURLs: [URL] { items.filter { selection.contains($0.id) }.map(\.url) }
 
     func go(to url: URL) {
@@ -191,6 +219,7 @@ final class BrowserModel: Identifiable {
     /// 同じ列なら昇順・降順を切り替え、違う列なら昇順で並べ替える
     func sort(by key: SortKey) {
         if sortKey == key { ascending.toggle() } else { sortKey = key; ascending = true }
+        saveDisplay()
         reload()
     }
 
@@ -198,6 +227,7 @@ final class BrowserModel: Identifiable {
     func setSort(key: SortKey? = nil, ascending: Bool? = nil) {
         sortKey = key ?? sortKey
         self.ascending = ascending ?? self.ascending
+        saveDisplay()
         reload()
     }
 
@@ -247,6 +277,29 @@ final class BrowserModel: Identifiable {
         }
     }
 
+    /// 一覧にある項目だけを選択し、見える位置までスクロールする
+    func reveal(_ urls: [URL]) {
+        let visible = items.map(\.id).filter(Set(urls).contains)
+        guard let first = visible.first else { return }
+        selection = Set(visible)
+        anchor = first
+        revealed = first
+        revealRequest &+= 1
+    }
+
+    /// 選択項目を消す操作を行い、選択がすべてなくなったら次に残る項目を選ぶ（末尾を消したときは手前の項目）
+    func selectNextAfterDeleting(_ delete: () -> Void) {
+        let before = items
+        let last = before.lastIndex { selection.contains($0.id) }
+        delete()
+        guard let last, selection.isEmpty,
+              defaults.object(forKey: SettingsKey.selectNextAfterDelete) as? Bool ?? true else { return }
+        let remains = { (item: FileItem) in self.rowIndex[item.id] != nil }
+        if let next = before[last...].first(where: remains) ?? before[..<last].last(where: remains) {
+            reveal([next.url])
+        }
+    }
+
     func requestFocus() { focusRequest &+= 1 }
 
     /// クリックでの選択（⌘で追加・解除、⇧で範囲）
@@ -263,12 +316,26 @@ final class BrowserModel: Identifiable {
         if renaming != nil, renaming != item.id { finishRename() }
     }
 
-    /// ↑↓キーで選択を動かす
+    enum Direction { case up, down, left, right }
+
+    /// 矢印キーで選択を動かす。アイコン表示の↑↓は上下の行へ、それ以外は前後の項目へ移る
+    func moveSelection(_ direction: Direction) {
+        let row = viewStyle == .icons ? max(gridColumns, 1) : 1
+        switch direction {
+        case .up: moveSelection(by: -row)
+        case .down: moveSelection(by: row)
+        case .left: moveSelection(by: -1)
+        case .right: moveSelection(by: 1)
+        }
+    }
+
+    /// 選択を offset だけ前後に動かす
     func moveSelection(by offset: Int) {
         guard !items.isEmpty else { return }
         let current = selection.compactMap { rowIndex[$0] }
-        let base = offset > 0 ? (current.max() ?? -1) : (current.min() ?? items.count)
-        let next = min(max(base + offset, 0), items.count - 1)
+        // 未選択なら、行の幅にかかわらず先頭か末尾から始める
+        let target = if offset > 0 { current.max().map { $0 + offset } ?? 0 } else { current.min().map { $0 + offset } ?? items.count - 1 }
+        let next = min(max(target, 0), items.count - 1)
         selection = [items[next].id]
         anchor = items[next].id
         revealed = items[next].id
@@ -285,6 +352,7 @@ final class BrowserModel: Identifiable {
     func reload() {
         pendingReload?.cancel()
         pendingReload = nil
+        revision &+= 1
         do {
             var list: [FileItem] = []
             var depths: [FileItem.ID: Int] = [:]

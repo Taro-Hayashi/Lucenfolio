@@ -34,6 +34,7 @@ struct FileIconView: View {
                     if let id = model.revealed { proxy.scrollTo(id) }
                 }
             }
+            .onChange(of: geo.size.width, initial: true) { _, width in model.gridColumns = Self.columnCount(in: width) }
         }
         .contextMenu { BackgroundMenu(model: model) }
         .onAppear {
@@ -56,6 +57,9 @@ struct FileIconView: View {
         let label = CGRect(x: 4 + (96 - textWidth) / 2, y: 4 + 56 + 4, width: textWidth, height: lineHeight)
         return thumb.union(label)
     }
+
+    /// 1 行に並ぶ数（最小幅 96、間隔 12、左右の余白 12）
+    static func columnCount(in width: CGFloat) -> Int { max(Int((width - 12 * 2 + 12) / (96 + 12)), 1) }
 
     private static let space = "iconGrid"
 

@@ -1,12 +1,24 @@
 import SwiftUI
 
 struct SettingsView: View {
+    var body: some View {
+        TabView {
+            GeneralSettings().tabItem { Label(localized("settings.general"), systemImage: "gearshape") }
+            ContextMenuSettings().tabItem { Label(localized("settings.menu"), systemImage: "contextualmenu.and.cursorarrow") }
+        }
+    }
+}
+
+private struct GeneralSettings: View {
     @AppStorage(SettingsKey.mode) private var mode = TransparencyMode.blur
     @AppStorage(SettingsKey.opacity) private var opacity = 0.4
     @AppStorage(SettingsKey.appearance) private var appearance = Appearance.system
     @AppStorage(AppIcon.key) private var appIcon = AppIcon.dark
     @AppStorage(SettingsKey.foldersFirst) private var foldersFirst = true
     @AppStorage(SettingsKey.reverseTabScroll) private var reverseTabScroll = false
+    @AppStorage(SettingsKey.restoreSession) private var restoreSession = true
+    @AppStorage(SettingsKey.renameStemOnly) private var renameStemOnly = true
+    @AppStorage(SettingsKey.selectNextAfterDelete) private var selectNextAfterDelete = true
 
     var body: some View {
         @Bindable var theme = ThemeSettings.shared
@@ -51,6 +63,9 @@ struct SettingsView: View {
             .pickerStyle(.segmented)
             .onChange(of: appIcon) { _, _ in AppIcon.apply() }
             Toggle(localized("settings.foldersFirst"), isOn: $foldersFirst)
+            Toggle(localized("settings.restoreSession"), isOn: $restoreSession)
+            Toggle(localized("settings.renameStemOnly"), isOn: $renameStemOnly)
+            Toggle(localized("settings.selectNextAfterDelete"), isOn: $selectNextAfterDelete)
             Toggle(localized("settings.reverseScroll"), isOn: $reverseTabScroll)
                 .help(localized("settings.reverseScrollHelp"))
         }

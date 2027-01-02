@@ -55,21 +55,23 @@ final class ServerConnection {
         return parts.url?.absoluteString ?? ""
     }
 
-    /// URL をマウントし、失敗したときはエラー文を返す
-    func mount(_ text: String, completion: @escaping @MainActor (String?) -> Void) {
+    /// URL をマウントし、失敗したときはエラー文を、成功したときはマウント先を返す。
+    /// 共有名のない URL では、どの共有を使うかを OS が尋ねる
+    func mount(_ text: String, remember: Bool = true, completion: @escaping @MainActor (String?, URL?) -> Void) {
         let string = Self.normalized(text)
         guard let url = URL(string: string), url.host != nil else {
-            completion(localized("server.invalid"))
+            completion(localized("server.invalid"), nil)
             return
         }
-        lastURL = string
+        if remember { lastURL = string }
         // 認証（キーチェーンかダイアログ）とマウント先の選択は OS に任せる。同期版は呼び出し元を待たせるので別スレッドで
         Task.detached {
             let open = NSMutableDictionary(dictionary: [kNAUIOptionKey as String: kNAUIOptionAllowUI])
             var mounts: Unmanaged<CFArray>?
             let status = NetFSMountURLSync(url as CFURL, nil, nil, nil, open, nil, &mounts)
-            _ = mounts?.takeRetainedValue()
-            await completion(status == 0 || status == EEXIST ? nil : Self.message(for: status))
+            let points = mounts?.takeRetainedValue() as? [String]
+            await completion(status == 0 || status == EEXIST ? nil : Self.message(for: status),
+                             points?.first.map { URL(fileURLWithPath: $0, isDirectory: true) })
         }
     }
 

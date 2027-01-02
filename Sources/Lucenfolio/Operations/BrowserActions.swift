@@ -60,13 +60,35 @@ extension BrowserModel {
         guard pendingDeletion == nil else { return }
         let urls = editableSelection.map(\.url)
         guard !urls.isEmpty else { return }
-        perform { pendingDeletion = try FileOperations.trash(urls) }
+        // 途中で失敗しても、それまでに入れた項目は戻せるようにする
+        var trashed: [TrashHistory.Item] = []
+        selectNextAfterDeleting {
+            perform {
+                defer { TrashHistory.shared.record(trashed) }
+                pendingDeletion = try FileOperations.trash(urls) { url in
+                    var result: NSURL?
+                    try FileManager.default.trashItem(at: url, resultingItemURL: &result)
+                    if let result { trashed.append(.init(original: url, trashed: result as URL)) }
+                }
+            }
+        }
+    }
+
+    /// 直前にゴミ箱へ入れた項目を元の場所に戻し、表示中のフォルダにあれば選択する
+    func undoTrash() {
+        let result = TrashHistory.shared.undo()
+        perform { if let error = result.error { throw error } }
+        reveal(result.restored)
+    }
+
+    func openTrash() {
+        if Trash.isReadable { go(to: Trash.home) } else { Trash.showAccessHelp() }
     }
 
     func confirmDeletion(_ request: FileOperations.PendingDeletion) {
         guard pendingDeletion?.id == request.id else { return }
         pendingDeletion = nil
-        perform { try request.deletePermanently() }
+        selectNextAfterDeleting { perform { try request.deletePermanently() } }
     }
 
     func duplicateSelection() {
@@ -129,6 +151,11 @@ extension BrowserModel {
     }
 
     func cancelRename() { renaming = nil }
+
+    func toggleHidden() {
+        showHidden.toggle()
+        reload()
+    }
 
     /// ドロップの瞬間にドラッグ用ペーストボードを直接読んで受け取る。
     /// 写真.app は file URL も載せるが、その先は保護されたライブラリ内で読めないので promise を優先する

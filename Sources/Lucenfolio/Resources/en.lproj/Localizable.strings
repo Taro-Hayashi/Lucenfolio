@@ -33,6 +33,9 @@
 "menu.hidePath" = "Hide Path Bar";
 "menu.showPath" = "Show Path Bar";
 "menu.shareSidebar" = "Share Sidebar";
+"menu.pathPosition" = "Path Bar Position";
+"menu.statusBar" = "Show Status Bar";
+"menu.showNetwork" = "Show Shared in Sidebar";
 "menu.openTab" = "Open in New Tab";
 "menu.addSidebar" = "Add to Sidebar";
 "menu.removeSidebar" = "Remove from Sidebar";
@@ -55,6 +58,14 @@
 "sidebar.add" = "Add “%@”";
 "sidebar.eject" = "Eject “%@”";
 "sidebar.ejectFailed" = "Couldn’t eject “%@”";
+"sidebar.network" = "Shared";
+"sidebar.connectShare" = "Connect to Share…";
+"sidebar.connectFailed" = "Couldn’t connect to “%@”";
+"path.top" = "Below Tab Bar";
+"path.bottom" = "Bottom of Window";
+"status.item" = "%ld item";
+"status.items" = "%ld items";
+"status.capacity" = "%@ available of %@";
 
 "column.name" = "Name";
 "column.modified" = "Date Modified";
@@ -84,6 +95,21 @@
 "settings.foldersFirst" = "Keep folders on top when sorting by name";
 "settings.reverseScroll" = "Reverse tab bar scrolling";
 "settings.reverseScrollHelp" = "Reverse both vertical and horizontal wheel scrolling when tabs extend beyond the tab bar.";
+"settings.general" = "General";
+"settings.restoreSession" = "Reopen tabs and folders from last time at launch";
+"settings.renameStemOnly" = "Exclude the extension from the selection when renaming";
+"settings.selectNextAfterDelete" = "Select the next item after deleting";
+"settings.menu" = "Shortcut Menu";
+"settings.menuScope" = "Menu for";
+"settings.menuSelection" = "Files and Folders";
+"settings.menuBackground" = "Empty Space";
+"settings.menuDivider" = "Separator";
+"settings.menuHelp" = "Drag items or use the arrow buttons to reorder them. Folder-only items appear when a single folder is selected.";
+"settings.menuAdd" = "Add Item";
+"settings.menuRemove" = "Remove Selected Item";
+"settings.menuUp" = "Move Up";
+"settings.menuDown" = "Move Down";
+"settings.menuReset" = "Reset";
 
 "action.cancel" = "Cancel";
 "action.delete" = "Delete";
@@ -190,3 +216,22 @@
 "transfer.moveMany" = "Moving %ld items…";
 "transfer.duplicateMany" = "Duplicating %ld items…";
 "transfer.compressMany" = "Compressing %ld items…";
+
+"trash.undo" = "Put Back from Trash";
+"trash.open" = "Open Trash";
+"trash.emptyMenu" = "Empty Trash…";
+"trash.emptyAction" = "Empty Trash";
+"trash.empty" = "The Trash is empty";
+"trash.confirm" = "Are you sure you want to empty the Trash?";
+"trash.confirmOne" = "%ld item will be deleted immediately. You can’t undo this action.";
+"trash.confirmMany" = "%ld items will be deleted immediately. You can’t undo this action.";
+"trash.failed" = "Couldn’t delete some items (%ld)";
+"trash.gone" = "“%@” is no longer in the Trash.";
+"trash.noFolder" = "Couldn’t put back “%@”. Its original folder (%@) no longer exists.";
+"trash.noAccess" = "Lucenfolio Can’t Read the Trash";
+"trash.noAccessDetail" = "To view or empty the Trash, allow Lucenfolio under Full Disk Access in System Settings, then reopen Lucenfolio.";
+"trash.openSettings" = "Open Full Disk Access";
+"trash.openInFinder" = "Open in Finder";
+"trash.undoMenu" = "Undo Move to Trash";
+"menu.undo" = "Undo";
+"menu.redo" = "Redo";

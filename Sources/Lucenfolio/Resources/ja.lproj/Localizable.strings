@@ -33,6 +33,9 @@
 "menu.hidePath" = "パスバーを隠す";
 "menu.showPath" = "パスバーを表示";
 "menu.shareSidebar" = "サイドバーを共有";
+"menu.pathPosition" = "パスバーの位置";
+"menu.statusBar" = "ステータスバーを表示";
+"menu.showNetwork" = "サイドバーに共有を表示";
 "menu.openTab" = "新規タブで開く";
 "menu.addSidebar" = "サイドバーに追加";
 "menu.removeSidebar" = "サイドバーから削除";
@@ -55,6 +58,14 @@
 "sidebar.add" = "「%@」を追加";
 "sidebar.eject" = "\"%@\" を取り出す";
 "sidebar.ejectFailed" = "「%@」を取り出せませんでした";
+"sidebar.network" = "共有";
+"sidebar.connectShare" = "共有を選んで接続…";
+"sidebar.connectFailed" = "「%@」に接続できませんでした";
+"path.top" = "タブバーの下";
+"path.bottom" = "ウインドウの下端";
+"status.item" = "%ld項目";
+"status.items" = "%ld項目";
+"status.capacity" = "%@ 空き / %@";
 
 "column.name" = "名前";
 "column.modified" = "変更日";
@@ -84,6 +95,21 @@
 "settings.foldersFirst" = "名前順でフォルダを常に先頭に表示";
 "settings.reverseScroll" = "タブバーのホイール方向を反転";
 "settings.reverseScrollHelp" = "タブが収まらないとき、縦・横のホイールでタブ一覧を動かす方向を反転します。";
+"settings.general" = "一般";
+"settings.restoreSession" = "起動時に前回のタブとフォルダを開く";
+"settings.renameStemOnly" = "名称変更で拡張子を選択しない";
+"settings.selectNextAfterDelete" = "削除後に次の項目を選択する";
+"settings.menu" = "右クリックメニュー";
+"settings.menuScope" = "対象";
+"settings.menuSelection" = "ファイルとフォルダ";
+"settings.menuBackground" = "余白";
+"settings.menuDivider" = "区切り線";
+"settings.menuHelp" = "ドラッグか矢印ボタンで並べ替えます。フォルダ専用の項目は、フォルダを1つだけ選んだときに表示されます。";
+"settings.menuAdd" = "項目を追加";
+"settings.menuRemove" = "選択した項目を削除";
+"settings.menuUp" = "上へ移動";
+"settings.menuDown" = "下へ移動";
+"settings.menuReset" = "初期状態に戻す";
 
 "action.cancel" = "キャンセル";
 "action.delete" = "削除";
@@ -190,3 +216,22 @@
 "transfer.moveMany" = "%ld項目を移動中…";
 "transfer.duplicateMany" = "%ld項目を複製中…";
 "transfer.compressMany" = "%ld項目を圧縮中…";
+
+"trash.undo" = "ゴミ箱から戻す";
+"trash.open" = "ゴミ箱を開く";
+"trash.emptyMenu" = "ゴミ箱を空にする…";
+"trash.emptyAction" = "ゴミ箱を空にする";
+"trash.empty" = "ゴミ箱は空です";
+"trash.confirm" = "ゴミ箱を空にしてもよろしいですか?";
+"trash.confirmOne" = "%ld項目がすぐに削除されます。この操作は取り消せません。";
+"trash.confirmMany" = "%ld項目がすぐに削除されます。この操作は取り消せません。";
+"trash.failed" = "%ld項目を削除できませんでした";
+"trash.gone" = "「%@」はゴミ箱に見つかりません。";
+"trash.noFolder" = "「%@」を戻せませんでした。元のフォルダ（%@）がありません。";
+"trash.noAccess" = "ゴミ箱を読み取る権限がありません";
+"trash.noAccessDetail" = "システム設定の「フルディスクアクセス」で Lucenfolio を許可すると、ゴミ箱の中身を表示したり、空にしたりできます。許可した後は Lucenfolio を開き直してください。";
+"trash.openSettings" = "「フルディスクアクセス」を開く";
+"trash.openInFinder" = "Finderで開く";
+"trash.undoMenu" = "“ゴミ箱に入れる”を取り消す";
+"menu.undo" = "取り消す";
+"menu.redo" = "やり直す";
