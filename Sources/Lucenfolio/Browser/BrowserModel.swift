@@ -48,6 +48,8 @@ final class BrowserModel: Identifiable {
     var showHidden = false
     /// キー操作で選択した項目。見える位置までスクロールする
     private(set) var revealed: FileItem.ID?
+    /// 選択解除後に同じ項目を選び直したときも、一覧にスクロールを要求する。
+    private(set) var revealRequest = 0
     var errorMessage: String?
     var pendingDeletion: FileOperations.PendingDeletion?
     var accessDeniedFolder: URL?
@@ -270,6 +272,7 @@ final class BrowserModel: Identifiable {
         selection = [items[next].id]
         anchor = items[next].id
         revealed = items[next].id
+        revealRequest &+= 1
     }
 
     private static func isAccessDenied(_ error: Error) -> Bool {

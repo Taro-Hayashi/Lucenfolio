@@ -51,7 +51,9 @@ struct FileListView: View {
                     // 「常に表示」の設定なら、幅を取らない自前のスクロールバーを右端に重ねて常時出す（列の位置は変わらない）
                     // 行以外の場所の右クリック（行は自分のメニューを出す）
                     .contextMenu { BackgroundMenu(model: model) }
-                    .onChange(of: model.revealed) { _, id in if let id { proxy.scrollTo(id) } }
+                    .onChange(of: model.revealRequest) {
+                        if let id = model.revealed { proxy.scrollTo(id) }
+                    }
                 }
             }
             // 幅を取らない半透明の自前スクロールバーを右端に重ねる（列の位置は変わらない）。

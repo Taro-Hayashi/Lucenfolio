@@ -30,7 +30,9 @@ struct FileIconView: View {
                     .overlay { RubberBandOverlay(band: band) }
                 }
                 .scrollPosition(id: $model.scrollAnchor, anchor: .top)
-                .onChange(of: model.revealed) { _, id in if let id { proxy.scrollTo(id) } }
+                .onChange(of: model.revealRequest) {
+                    if let id = model.revealed { proxy.scrollTo(id) }
+                }
             }
         }
         .contextMenu { BackgroundMenu(model: model) }
