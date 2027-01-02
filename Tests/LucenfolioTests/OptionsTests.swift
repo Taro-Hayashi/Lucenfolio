@@ -153,4 +153,57 @@ final class OptionsTests: XCTestCase {
         XCTAssertEqual(WindowState(defaults: defaults, start: root).panes[0].tabs.count, 1)
     }
 
+    // MARK: 共有
+
+    @MainActor func testNetworkServerAddresses() async throws {
+        let nas = try XCTUnwrap(NetworkServer(service: "NAS-1"))
+        XCTAssertEqual(nas.address, "smb://NAS-1._smb._tcp.local")
+        for name in ["Office Printer", "書斎のNAS", "a.b/c@d:e"] {
+            let server = try XCTUnwrap(NetworkServer(service: name))
+            XCTAssertEqual(server.name, name)
+            XCTAssertNotNil(URL(string: server.address)?.host, name)
+            XCTAssertFalse(ServerConnection.normalized(server.address).isEmpty, name)
+        }
+
+        func owns(_ server: NetworkServer, _ url: String) -> Bool { server.owns(URL(string: url)!) }
+        for host in ["NAS-1.local.:445", "user@nas-1._smb._tcp.local", "nas-1"] {
+            XCTAssertTrue(owns(nas, "smb://\(host)/data"), host)
+        }
+        XCTAssertFalse(owns(nas, "smb://nas-b.local/data"))
+        let share = try XCTUnwrap(NetworkServer(saved: "smb://192.168.1.5/data"))
+        XCTAssertEqual(share.name, "192.168.1.5/data")
+        XCTAssertTrue(owns(share, "smb://192.168.1.5/Data"))
+        XCTAssertFalse(owns(share, "smb://192.168.1.5/other"))
+        XCTAssertFalse(owns(share, "smb://192.168.1.6/data"))
+
+        let saved = ["smb://nas-1.local", "smb://nas-1.local/data"].compactMap(NetworkServer.init(saved:))
+        XCTAssertEqual(NetworkServer.merged(discovered: [nas], saved: saved), [nas, saved[1]])
+    }
+
+    // MARK: サイドバーの並び
+
+    func testSidebarSectionOrder() {
+        XCTAssertEqual(SidebarSection.ordered([]), [.favorites, .volumes, .network])
+        XCTAssertEqual(SidebarSection.ordered(["network", "future", "network"]), [.network, .favorites, .volumes])
+
+        let heights: [CGFloat] = [100, 40, 60]
+        func destination(_ from: Int, _ offset: CGFloat) -> Int {
+            SidebarSection.destination(from: from, offset: offset, heights: heights)
+        }
+        XCTAssertEqual(destination(0, 20), 0)
+        XCTAssertEqual(destination(0, 21), 1)
+        XCTAssertEqual(destination(0, 70), 1)
+        XCTAssertEqual(destination(0, 71), 2)
+        XCTAssertEqual(destination(0, 999), 2)
+        XCTAssertEqual(destination(0, -999), 0)
+        XCTAssertEqual(destination(2, -21), 1)
+        XCTAssertEqual(destination(2, -91), 0)
+    }
+
+    func testServerOrderKeepsUnknownServersLast() {
+        let servers = ["a", "b", "c", "d"].compactMap(NetworkServer.init(service:))
+        let order = [servers[2].address: 0, servers[0].address: 1, "smb://offline": 2]
+        XCTAssertEqual(NetworkServer.sorted(servers, by: order).map(\.name), ["c", "a", "b", "d"])
+    }
+
 }

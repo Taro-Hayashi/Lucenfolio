@@ -35,6 +35,7 @@
 "menu.shareSidebar" = "Share Sidebar";
 "menu.pathPosition" = "Path Bar Position";
 "menu.statusBar" = "Show Status Bar";
+"menu.showNetwork" = "Show Shared in Sidebar";
 "menu.openTab" = "Open in New Tab";
 "menu.addSidebar" = "Add to Sidebar";
 "menu.removeSidebar" = "Remove from Sidebar";
@@ -57,6 +58,9 @@
 "sidebar.add" = "Add “%@”";
 "sidebar.eject" = "Eject “%@”";
 "sidebar.ejectFailed" = "Couldn’t eject “%@”";
+"sidebar.network" = "Shared";
+"sidebar.connectShare" = "Connect to Share…";
+"sidebar.connectFailed" = "Couldn’t connect to “%@”";
 "path.top" = "Below Tab Bar";
 "path.bottom" = "Bottom of Window";
 "status.item" = "%ld item";
@@ -93,6 +97,8 @@
 "settings.reverseScrollHelp" = "Reverse both vertical and horizontal wheel scrolling when tabs extend beyond the tab bar.";
 "settings.restoreSession" = "Reopen tabs and folders from last time at launch";
 "settings.renameStemOnly" = "Exclude the extension from the selection when renaming";
+"settings.menuUp" = "Move Up";
+"settings.menuDown" = "Move Down";
 
 "action.cancel" = "Cancel";
 "action.delete" = "Delete";

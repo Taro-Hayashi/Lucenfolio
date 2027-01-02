@@ -35,6 +35,7 @@
 "menu.shareSidebar" = "サイドバーを共有";
 "menu.pathPosition" = "パスバーの位置";
 "menu.statusBar" = "ステータスバーを表示";
+"menu.showNetwork" = "サイドバーに共有を表示";
 "menu.openTab" = "新規タブで開く";
 "menu.addSidebar" = "サイドバーに追加";
 "menu.removeSidebar" = "サイドバーから削除";
@@ -57,6 +58,9 @@
 "sidebar.add" = "「%@」を追加";
 "sidebar.eject" = "\"%@\" を取り出す";
 "sidebar.ejectFailed" = "「%@」を取り出せませんでした";
+"sidebar.network" = "共有";
+"sidebar.connectShare" = "共有を選んで接続…";
+"sidebar.connectFailed" = "「%@」に接続できませんでした";
 "path.top" = "タブバーの下";
 "path.bottom" = "ウインドウの下端";
 "status.item" = "%ld項目";
@@ -93,6 +97,8 @@
 "settings.reverseScrollHelp" = "タブが収まらないとき、縦・横のホイールでタブ一覧を動かす方向を反転します。";
 "settings.restoreSession" = "起動時に前回のタブとフォルダを開く";
 "settings.renameStemOnly" = "名称変更で拡張子を選択しない";
+"settings.menuUp" = "上へ移動";
+"settings.menuDown" = "下へ移動";
 
 "action.cancel" = "キャンセル";
 "action.delete" = "削除";

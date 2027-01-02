@@ -67,6 +67,7 @@ struct BrowserCommands: Commands {
     @AppStorage(SettingsKey.pathBarPosition) private var pathBarPosition = PathBarPosition.bottom
     @AppStorage(SettingsKey.showStatusBar) private var showStatusBar = true
     @AppStorage(SettingsKey.shareSidebar) private var shareSidebar = false
+    @AppStorage(SettingsKey.showNetwork) private var showNetwork = true
 
     /// 名前変更などでテキスト欄を編集中なら、その欄に標準の編集操作を送って true を返す
     @discardableResult
@@ -149,6 +150,7 @@ struct BrowserCommands: Commands {
             Toggle(localized("menu.statusBar"), isOn: $showStatusBar)
                 .disabled(showPathBar && pathBarPosition == .bottom)
             Toggle(localized("menu.shareSidebar"), isOn: $shareSidebar)
+            Toggle(localized("menu.showNetwork"), isOn: $showNetwork)
             Divider()
             if let model { SortMenu(model: model) }
             Divider()

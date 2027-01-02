@@ -98,6 +98,11 @@ enum SettingsKey {
     static let pathBarPosition = "pathBarPosition"
     /// パスバーが下端にないとき、項目数と空き容量を表示する（既定はオン）
     static let showStatusBar = "showStatusBar"
+    /// サイドバーに「共有」を表示する（既定はオン）
+    static let showNetwork = "showNetworkServers"
+    static let hiddenServers = "sidebarHiddenServers"
+    static let serverOrder = "sidebarServerOrder"
+    static let sectionOrder = "sidebarSectionOrder"
     /// 起動時に前回のタブとフォルダを開く（既定はオン）
     static let restoreSession = "restoreSession"
     static let session = "windowSession"
