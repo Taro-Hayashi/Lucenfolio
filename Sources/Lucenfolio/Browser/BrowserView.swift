@@ -63,24 +63,25 @@ struct BrowserContentView<TabBar: View>: View {
         .onChange(of: FocusRequest(tab: model.id, count: model.focusRequest)) { old, new in
             if old.tab == new.tab { focused = true }
         }
+        .onChange(of: model.selection) { _, _ in QuickLook.shared.selectionChanged(in: model) }
         .onKeyPress(.space) {
             guard model.renaming == nil else { return .ignored }
-            QuickLook.shared.toggle(model.selectedURLs)
+            QuickLook.shared.toggle(model)
             return .handled
         }
         .onKeyPress(.upArrow) {
             guard model.renaming == nil else { return .ignored }
-            model.moveSelection(by: -1)
+            model.moveSelection(.up)
             return .handled
         }
         .onKeyPress(.downArrow) {
             guard model.renaming == nil else { return .ignored }
-            model.moveSelection(by: 1)
+            model.moveSelection(.down)
             return .handled
         }
-        // ←→ で選択中のフォルダを畳む／展開する（リスト表示のみ）
-        .onKeyPress(.rightArrow) { expandSelection(true) }
-        .onKeyPress(.leftArrow) { expandSelection(false) }
+        // ←→ はリスト表示では選択中のフォルダを畳む／展開し、アイコン表示では隣の項目へ移る
+        .onKeyPress(.rightArrow) { horizontalArrow(.right) }
+        .onKeyPress(.leftArrow) { horizontalArrow(.left) }
         .onKeyPress(.return) {
             guard model.renaming == nil, model.selection.count == 1 else { return .ignored }
             model.beginRename()
@@ -147,8 +148,13 @@ struct DeletionConfirmation: ViewModifier {
 }
 
 extension BrowserContentView {
-    private func expandSelection(_ expand: Bool) -> KeyPress.Result {
-        guard model.renaming == nil, model.viewStyle == .list else { return .ignored }
+    private func horizontalArrow(_ direction: BrowserModel.Direction) -> KeyPress.Result {
+        guard model.renaming == nil else { return .ignored }
+        if model.viewStyle == .icons {
+            model.moveSelection(direction)
+            return .handled
+        }
+        let expand = direction == .right
         for item in model.items where model.selection.contains(item.id) && item.isBrowsable
             && model.isExpanded(item) != expand {
             model.toggleExpand(item)

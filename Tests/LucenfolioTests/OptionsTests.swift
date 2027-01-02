@@ -38,6 +38,39 @@ final class OptionsTests: XCTestCase {
         XCTAssertEqual(stem(root.appendingPathComponent("写真👍.png")), "写真👍")
     }
 
+    // MARK: 矢印キー
+
+    @MainActor func testArrowsMoveByRowInIconView() async throws {
+        let folder = root.appendingPathComponent("grid", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for index in 0..<7 { try Data().write(to: folder.appendingPathComponent("\(index)")) }
+        let model = BrowserModel(start: folder, defaults: defaults)
+        func selected() -> [String] { names(model.selectedURLs) }
+
+        model.moveSelection(.right)
+        XCTAssertEqual(selected(), ["0"])
+        model.moveSelection(.down)
+        XCTAssertEqual(selected(), ["1"])
+        model.viewStyle = .icons
+        model.gridColumns = 3
+        model.moveSelection(.down)
+        XCTAssertEqual(selected(), ["4"])
+        model.moveSelection(.left)
+        XCTAssertEqual(selected(), ["3"])
+        model.moveSelection(.up)
+        XCTAssertEqual(selected(), ["0"])
+        model.moveSelection(.up)
+        XCTAssertEqual(selected(), ["0"])
+        model.selection = []
+        model.moveSelection(.down)
+        XCTAssertEqual(selected(), ["0"])
+        XCTAssertEqual(model.revealed?.lastPathComponent, "0")
+
+        XCTAssertEqual(FileIconView.columnCount(in: 24 + 96 * 3 + 12 * 2), 3)
+        XCTAssertEqual(FileIconView.columnCount(in: 24 + 96 * 3 + 12 * 2 - 1), 2)
+        XCTAssertEqual(FileIconView.columnCount(in: 10), 1)
+    }
+
     // MARK: 状態の記憶
 
     @MainActor func testNewTabsUseTheLastDisplayOptions() async {

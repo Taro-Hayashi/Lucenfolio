@@ -51,6 +51,8 @@ final class BrowserModel: Identifiable {
     var showHidden = false {
         didSet { saveDisplay() }
     }
+    /// アイコン表示の 1 行に並ぶ数（↑↓で上下の行へ移るため、ビューが設定する）
+    @ObservationIgnored var gridColumns = 1
     /// キー操作で選択した項目。見える位置までスクロールする
     private(set) var revealed: FileItem.ID?
     /// 選択解除後に同じ項目を選び直したときも、一覧にスクロールを要求する。
@@ -287,12 +289,26 @@ final class BrowserModel: Identifiable {
         if renaming != nil, renaming != item.id { finishRename() }
     }
 
-    /// ↑↓キーで選択を動かす
+    enum Direction { case up, down, left, right }
+
+    /// 矢印キーで選択を動かす。アイコン表示の↑↓は上下の行へ、それ以外は前後の項目へ移る
+    func moveSelection(_ direction: Direction) {
+        let row = viewStyle == .icons ? max(gridColumns, 1) : 1
+        switch direction {
+        case .up: moveSelection(by: -row)
+        case .down: moveSelection(by: row)
+        case .left: moveSelection(by: -1)
+        case .right: moveSelection(by: 1)
+        }
+    }
+
+    /// 選択を offset だけ前後に動かす
     func moveSelection(by offset: Int) {
         guard !items.isEmpty else { return }
         let current = selection.compactMap { rowIndex[$0] }
-        let base = offset > 0 ? (current.max() ?? -1) : (current.min() ?? items.count)
-        let next = min(max(base + offset, 0), items.count - 1)
+        // 未選択なら、行の幅にかかわらず先頭か末尾から始める
+        let target = if offset > 0 { current.max().map { $0 + offset } ?? 0 } else { current.min().map { $0 + offset } ?? items.count - 1 }
+        let next = min(max(target, 0), items.count - 1)
         selection = [items[next].id]
         anchor = items[next].id
         revealed = items[next].id

@@ -263,7 +263,7 @@ struct SelectionMenu: View {
             Button(localized("menu.openTab")) { model.openInNewTab?(folder) }
             Button(localized("menu.addSidebar")) { SidebarStore.shared.addFavorite(folder) }
         }
-        Button("Quick Look") { run { QuickLook.shared.toggle(model.selectedURLs) } }
+        Button("Quick Look") { run { QuickLook.shared.toggle(model) } }
         Divider()
         Button(localized("menu.trash")) { run { model.trashSelection() } }
         Divider()
