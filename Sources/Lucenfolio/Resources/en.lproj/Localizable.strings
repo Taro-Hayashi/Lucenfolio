@@ -98,6 +98,7 @@
 "settings.general" = "General";
 "settings.restoreSession" = "Reopen tabs and folders from last time at launch";
 "settings.renameStemOnly" = "Exclude the extension from the selection when renaming";
+"settings.selectNextAfterDelete" = "Select the next item after deleting";
 "settings.menu" = "Shortcut Menu";
 "settings.menuScope" = "Menu for";
 "settings.menuSelection" = "Files and Folders";

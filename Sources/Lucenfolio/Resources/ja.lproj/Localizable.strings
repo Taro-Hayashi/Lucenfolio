@@ -98,6 +98,7 @@
 "settings.general" = "一般";
 "settings.restoreSession" = "起動時に前回のタブとフォルダを開く";
 "settings.renameStemOnly" = "名称変更で拡張子を選択しない";
+"settings.selectNextAfterDelete" = "削除後に次の項目を選択する";
 "settings.menu" = "右クリックメニュー";
 "settings.menuScope" = "対象";
 "settings.menuSelection" = "ファイルとフォルダ";

@@ -18,6 +18,7 @@ private struct GeneralSettings: View {
     @AppStorage(SettingsKey.reverseTabScroll) private var reverseTabScroll = false
     @AppStorage(SettingsKey.restoreSession) private var restoreSession = true
     @AppStorage(SettingsKey.renameStemOnly) private var renameStemOnly = true
+    @AppStorage(SettingsKey.selectNextAfterDelete) private var selectNextAfterDelete = true
 
     var body: some View {
         @Bindable var theme = ThemeSettings.shared
@@ -64,6 +65,7 @@ private struct GeneralSettings: View {
             Toggle(localized("settings.foldersFirst"), isOn: $foldersFirst)
             Toggle(localized("settings.restoreSession"), isOn: $restoreSession)
             Toggle(localized("settings.renameStemOnly"), isOn: $renameStemOnly)
+            Toggle(localized("settings.selectNextAfterDelete"), isOn: $selectNextAfterDelete)
             Toggle(localized("settings.reverseScroll"), isOn: $reverseTabScroll)
                 .help(localized("settings.reverseScrollHelp"))
         }

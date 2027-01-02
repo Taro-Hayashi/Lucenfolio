@@ -71,6 +71,54 @@ final class OptionsTests: XCTestCase {
         XCTAssertEqual(FileIconView.columnCount(in: 10), 1)
     }
 
+    // MARK: 削除後の選択
+
+    /// 本物のゴミ箱を使わないように、ゴミ箱非対応の項目として確認後に削除する経路で確かめる
+    @MainActor private func delete(_ names: [String], in model: BrowserModel) throws {
+        model.selection = Set(model.items.filter { names.contains($0.name) }.map(\.id))
+        XCTAssertEqual(model.selection.count, names.count)
+        let request = try XCTUnwrap(FileOperations.trash(model.selectedURLs) { _ in throw CocoaError(.featureUnsupported) })
+        model.pendingDeletion = request
+        model.confirmDeletion(request)
+        XCTAssertNil(model.errorMessage)
+    }
+
+    @MainActor func testDeletingSelectsTheNextItem() async throws {
+        let folder = root.appendingPathComponent("delete", isDirectory: true)
+        let sub = folder.appendingPathComponent("0", isDirectory: true)
+        try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: true)
+        try Data().write(to: sub.appendingPathComponent("inner.txt"))
+        for index in 1...7 { try Data().write(to: folder.appendingPathComponent("\(index).txt")) }
+        let model = BrowserModel(start: folder, defaults: defaults)
+
+        try delete(["2.txt"], in: model)
+        XCTAssertEqual(names(model.selectedURLs), ["3.txt"])
+        XCTAssertEqual(model.revealed?.lastPathComponent, "3.txt")
+        // 直前と同じ項目でも、見える位置までスクロールする
+        let request = model.revealRequest
+        model.reveal(model.selectedURLs)
+        XCTAssertEqual(model.revealRequest, request + 1)
+        // 離れた複数の項目は、最後の項目の次
+        try delete(["1.txt", "4.txt"], in: model)
+        XCTAssertEqual(names(model.selectedURLs), ["5.txt"])
+        // 展開したフォルダは、一緒に消える中身を飛ばす
+        model.toggleExpand(model.items[0])
+        XCTAssertEqual(model.items[1].name, "inner.txt")
+        try delete(["0"], in: model)
+        XCTAssertEqual(names(model.selectedURLs), ["3.txt"])
+        // 末尾は手前の項目
+        try delete(["7.txt"], in: model)
+        XCTAssertEqual(names(model.selectedURLs), ["6.txt"])
+
+        defaults.set(false, forKey: SettingsKey.selectNextAfterDelete)
+        try delete(["3.txt"], in: model)
+        XCTAssertEqual(model.selection, [])
+        defaults.removeObject(forKey: SettingsKey.selectNextAfterDelete)
+        try delete(["5.txt", "6.txt"], in: model)
+        XCTAssertEqual(model.items.count, 0)
+        XCTAssertEqual(model.selection, [])
+    }
+
     // MARK: ステータスバー
 
     @MainActor func testStatusCountsOnlyTheFolderItself() async throws {

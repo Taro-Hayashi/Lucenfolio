@@ -62,12 +62,14 @@ extension BrowserModel {
         guard !urls.isEmpty else { return }
         // 途中で失敗しても、それまでに入れた項目は戻せるようにする
         var trashed: [TrashHistory.Item] = []
-        perform {
-            defer { TrashHistory.shared.record(trashed) }
-            pendingDeletion = try FileOperations.trash(urls) { url in
-                var result: NSURL?
-                try FileManager.default.trashItem(at: url, resultingItemURL: &result)
-                if let result { trashed.append(.init(original: url, trashed: result as URL)) }
+        selectNextAfterDeleting {
+            perform {
+                defer { TrashHistory.shared.record(trashed) }
+                pendingDeletion = try FileOperations.trash(urls) { url in
+                    var result: NSURL?
+                    try FileManager.default.trashItem(at: url, resultingItemURL: &result)
+                    if let result { trashed.append(.init(original: url, trashed: result as URL)) }
+                }
             }
         }
     }
@@ -86,7 +88,7 @@ extension BrowserModel {
     func confirmDeletion(_ request: FileOperations.PendingDeletion) {
         guard pendingDeletion?.id == request.id else { return }
         pendingDeletion = nil
-        perform { try request.deletePermanently() }
+        selectNextAfterDeleting { perform { try request.deletePermanently() } }
     }
 
     func duplicateSelection() {

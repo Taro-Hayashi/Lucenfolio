@@ -287,6 +287,19 @@ final class BrowserModel: Identifiable {
         revealRequest &+= 1
     }
 
+    /// 選択項目を消す操作を行い、選択がすべてなくなったら次に残る項目を選ぶ（末尾を消したときは手前の項目）
+    func selectNextAfterDeleting(_ delete: () -> Void) {
+        let before = items
+        let last = before.lastIndex { selection.contains($0.id) }
+        delete()
+        guard let last, selection.isEmpty,
+              defaults.object(forKey: SettingsKey.selectNextAfterDelete) as? Bool ?? true else { return }
+        let remains = { (item: FileItem) in self.rowIndex[item.id] != nil }
+        if let next = before[last...].first(where: remains) ?? before[..<last].last(where: remains) {
+            reveal([next.url])
+        }
+    }
+
     func requestFocus() { focusRequest &+= 1 }
 
     /// クリックでの選択（⌘で追加・解除、⇧で範囲）

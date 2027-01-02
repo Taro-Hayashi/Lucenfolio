@@ -111,4 +111,6 @@ enum SettingsKey {
     static let display = "displayOptions"
     /// 名前変更を始めたとき、拡張子を選択から外す（既定はオン）
     static let renameStemOnly = "renameStemOnly"
+    /// 削除した後、次の項目を選択する（既定はオン）
+    static let selectNextAfterDelete = "selectNextAfterDelete"
 }
