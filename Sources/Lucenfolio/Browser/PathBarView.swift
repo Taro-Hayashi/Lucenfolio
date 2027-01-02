@@ -13,22 +13,30 @@ struct PathBarView: View {
     }
 
     var body: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 4) {
-                let segments = segments
-                ForEach(Array(segments.enumerated()), id: \.element.id) { index, segment in
-                    PathSegmentView(segment: segment.name, icon: segment.icon, model: model, url: segment.url)
-                    if index < segments.count - 1 {
-                        Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.mutedControl)
-                    }
-                }
-            }
-            .padding(.horizontal, 8)
-            .frame(maxWidth: .infinity, alignment: .center)
+        // 収まらないときは、表示中のフォルダがある末尾を見せる
+        ViewThatFits(in: .horizontal) {
+            path.frame(maxWidth: .infinity, alignment: .leading)
+            ScrollView(.horizontal) { path }
+                .scrollIndicators(.never)
+                .defaultScrollAnchor(.trailing)
+                .id(model.current)
         }
-        .scrollIndicators(.hidden)
         .frame(height: 22)
         .overlay(alignment: .top) { Theme.border.frame(height: 1) }
+    }
+
+    private var path: some View {
+        HStack(spacing: 4) {
+            let segments = segments
+            ForEach(Array(segments.enumerated()), id: \.element.id) { index, segment in
+                PathSegmentView(segment: segment.name, icon: segment.icon, model: model, url: segment.url)
+                if index < segments.count - 1 {
+                    Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.mutedControl)
+                }
+            }
+        }
+        .fixedSize()
+        .padding(.horizontal, 8)
     }
 
     /// 表示中のフォルダまでの経路。起動ディスクは「Macintosh HD」から、ほかのボリュームはそのボリュームから、
