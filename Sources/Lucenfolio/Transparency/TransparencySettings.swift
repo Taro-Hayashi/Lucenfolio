@@ -103,6 +103,8 @@ enum SettingsKey {
     static let hiddenServers = "sidebarHiddenServers"
     static let serverOrder = "sidebarServerOrder"
     static let sectionOrder = "sidebarSectionOrder"
+    static let selectionMenu = "selectionContextMenu"
+    static let backgroundMenu = "backgroundContextMenu"
     /// 起動時に前回のタブとフォルダを開く（既定はオン）
     static let restoreSession = "restoreSession"
     static let session = "windowSession"

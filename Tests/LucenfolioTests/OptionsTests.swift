@@ -93,6 +93,43 @@ final class OptionsTests: XCTestCase {
         XCTAssertNil(VolumeCapacity(path: root.appendingPathComponent("missing").path))
     }
 
+    // MARK: 右クリックメニュー
+
+    @MainActor func testContextMenuEditsAreSaved() async {
+        let store = ContextMenuStore(defaults: defaults)
+        XCTAssertEqual(store.commands(.selection), MenuScope.selection.defaults)
+        XCTAssertEqual(store.unused(.background), [.showHidden, .reload, .copyPath, .reveal])
+
+        for entry in store.entries(.background).dropFirst(2) { store.remove(entry.id, from: .background) }
+        XCTAssertEqual(store.commands(.background), [.newFolder, .paste])
+        store.add(.reload, to: .background, after: store.entries(.background)[0].id)
+        store.add(.divider, to: .background)
+        XCTAssertEqual(store.commands(.background), [.newFolder, .reload, .paste, .divider])
+        store.move(from: [0], to: 3, in: .background)
+        XCTAssertEqual(store.commands(.background), [.reload, .paste, .newFolder, .divider])
+        store.move(from: [2], to: 0, in: .background)
+        XCTAssertEqual(store.commands(.background), [.newFolder, .reload, .paste, .divider])
+
+        let reopened = ContextMenuStore(defaults: defaults)
+        XCTAssertEqual(reopened.commands(.background), [.newFolder, .reload, .paste, .divider])
+        XCTAssertEqual(reopened.commands(.selection), MenuScope.selection.defaults)
+        reopened.reset(.background)
+        XCTAssertEqual(ContextMenuStore(defaults: defaults).commands(.background), MenuScope.background.defaults)
+
+        // 新しい版で保存した知らない項目は読み飛ばす
+        defaults.set(["open", "future", "sort"], forKey: SettingsKey.selectionMenu)
+        XCTAssertEqual(ContextMenuStore(defaults: defaults).commands(.selection), [.open])
+    }
+
+    func testRedundantDividersAreTrimmed() {
+        XCTAssertEqual(MenuCommand.trimmed([.divider, .open, .divider, .divider, .copy, .divider]), [.open, .divider, .copy])
+        XCTAssertEqual(MenuCommand.trimmed([.divider, .divider]), [])
+        for scope in MenuScope.allCases {
+            XCTAssertEqual(MenuCommand.trimmed(scope.defaults), scope.defaults)
+            XCTAssertTrue(Set(scope.defaults).subtracting([.divider]).isSubset(of: scope.available))
+        }
+    }
+
     // MARK: 状態の記憶
 
     @MainActor func testNewTabsUseTheLastDisplayOptions() async {

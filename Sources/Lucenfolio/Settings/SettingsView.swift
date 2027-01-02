@@ -1,6 +1,15 @@
 import SwiftUI
 
 struct SettingsView: View {
+    var body: some View {
+        TabView {
+            GeneralSettings().tabItem { Label(localized("settings.general"), systemImage: "gearshape") }
+            ContextMenuSettings().tabItem { Label(localized("settings.menu"), systemImage: "contextualmenu.and.cursorarrow") }
+        }
+    }
+}
+
+private struct GeneralSettings: View {
     @AppStorage(SettingsKey.mode) private var mode = TransparencyMode.blur
     @AppStorage(SettingsKey.opacity) private var opacity = 0.4
     @AppStorage(SettingsKey.appearance) private var appearance = Appearance.system

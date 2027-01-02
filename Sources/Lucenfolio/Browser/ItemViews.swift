@@ -258,21 +258,36 @@ struct SelectionMenu: View {
     let model: BrowserModel
 
     var body: some View {
-        Button(localized("menu.open")) { run { model.openSelection() } }
-        if let folder = singleFolder {
-            Button(localized("menu.openTab")) { model.openInNewTab?(folder) }
-            Button(localized("menu.addSidebar")) { SidebarStore.shared.addFavorite(folder) }
+        let folder = singleFolder
+        let commands = ContextMenuStore.shared.commands(.selection)
+            .filter { folder != nil || ($0 != .openTab && $0 != .addSidebar) }
+        ForEach(Array(MenuCommand.trimmed(commands).enumerated()), id: \.offset) { _, command in
+            switch command {
+            case .divider: Divider()
+            case .openTab: Button(command.title) { if let folder { model.openInNewTab?(folder) } }
+            case .addSidebar: Button(command.title) { if let folder { SidebarStore.shared.addFavorite(folder) } }
+            case .paste: Button(command.title) { model.paste(move: false) }.disabled(Pasteboard.read().isEmpty)
+            case .newFolder: Button(command.title) { model.makeNewFolder() }
+            default: Button(command.title) { run { perform(command) } }
+            }
         }
-        Button("Quick Look") { run { QuickLook.shared.toggle(model) } }
-        Divider()
-        Button(localized("menu.trash")) { run { model.trashSelection() } }
-        Divider()
-        Button(localized("menu.info")) { run { model.showInfo() } }
-        Button(localized("menu.rename")) { run { model.beginRename() } }
-        Button(localized("menu.compress")) { run { model.compressSelection() } }
-        Button(localized("menu.duplicate")) { run { model.duplicateSelection() } }
-        Button(localized("menu.copy")) { run { model.copySelection() } }
-        Button(localized("menu.reveal")) { run { model.revealInFinder() } }
+    }
+
+    private func perform(_ command: MenuCommand) {
+        switch command {
+        case .open: model.openSelection()
+        case .quickLook: QuickLook.shared.toggle(model)
+        case .trash: model.trashSelection()
+        case .info: model.showInfo()
+        case .rename: model.beginRename()
+        case .compress: model.compressSelection()
+        case .duplicate: model.duplicateSelection()
+        case .copy: model.copySelection()
+        case .copyPath: Pasteboard.writePaths(model.selectedURLs)
+        case .reveal: model.revealInFinder()
+        case .openTab, .addSidebar, .paste, .newFolder, .sort, .showHidden,
+             .reload, .divider: break
+        }
     }
 
     /// 対象がフォルダ1件のときだけ、そのURL
@@ -289,16 +304,26 @@ struct SelectionMenu: View {
     }
 }
 
-/// 何もないところの右クリックメニュー（新規フォルダ、ペースト、並べ替え）
+/// 何もないところの右クリックメニュー
 struct BackgroundMenu: View {
     let model: BrowserModel
 
     var body: some View {
-        Button(localized("menu.newFolder")) { model.makeNewFolder() }
-        Button(localized("menu.paste")) { model.paste(move: false) }.disabled(Pasteboard.read().isEmpty)
-        Button(localized("menu.info")) { model.showFolderInfo() }
-        Divider()
-        SortMenu(model: model)
+        let commands = MenuCommand.trimmed(ContextMenuStore.shared.commands(.background))
+        ForEach(Array(commands.enumerated()), id: \.offset) { _, command in
+            switch command {
+            case .newFolder: Button(command.title) { model.makeNewFolder() }
+            case .paste: Button(command.title) { model.paste(move: false) }.disabled(Pasteboard.read().isEmpty)
+            case .info: Button(command.title) { model.showFolderInfo() }
+            case .sort: SortMenu(model: model)
+            case .showHidden: Toggle(command.title, isOn: Binding(get: { model.showHidden }, set: { _ in model.toggleHidden() }))
+            case .reload: Button(command.title) { model.reload() }
+            case .copyPath: Button(command.title) { Pasteboard.writePaths([model.currentFolder]) }
+            case .reveal: Button(command.title) { NSWorkspace.shared.activateFileViewerSelecting([model.currentFolder]) }
+            case .divider: Divider()
+            case .open, .openTab, .addSidebar, .quickLook, .trash, .rename, .compress, .duplicate, .copy: EmptyView()
+            }
+        }
     }
 }
 

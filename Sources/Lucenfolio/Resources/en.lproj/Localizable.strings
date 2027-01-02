@@ -95,10 +95,20 @@
 "settings.foldersFirst" = "Keep folders on top when sorting by name";
 "settings.reverseScroll" = "Reverse tab bar scrolling";
 "settings.reverseScrollHelp" = "Reverse both vertical and horizontal wheel scrolling when tabs extend beyond the tab bar.";
+"settings.general" = "General";
 "settings.restoreSession" = "Reopen tabs and folders from last time at launch";
 "settings.renameStemOnly" = "Exclude the extension from the selection when renaming";
+"settings.menu" = "Shortcut Menu";
+"settings.menuScope" = "Menu for";
+"settings.menuSelection" = "Files and Folders";
+"settings.menuBackground" = "Empty Space";
+"settings.menuDivider" = "Separator";
+"settings.menuHelp" = "Drag items or use the arrow buttons to reorder them. Folder-only items appear when a single folder is selected.";
+"settings.menuAdd" = "Add Item";
+"settings.menuRemove" = "Remove Selected Item";
 "settings.menuUp" = "Move Up";
 "settings.menuDown" = "Move Down";
+"settings.menuReset" = "Reset";
 
 "action.cancel" = "Cancel";
 "action.delete" = "Delete";

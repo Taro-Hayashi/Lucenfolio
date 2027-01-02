@@ -95,10 +95,20 @@
 "settings.foldersFirst" = "名前順でフォルダを常に先頭に表示";
 "settings.reverseScroll" = "タブバーのホイール方向を反転";
 "settings.reverseScrollHelp" = "タブが収まらないとき、縦・横のホイールでタブ一覧を動かす方向を反転します。";
+"settings.general" = "一般";
 "settings.restoreSession" = "起動時に前回のタブとフォルダを開く";
 "settings.renameStemOnly" = "名称変更で拡張子を選択しない";
+"settings.menu" = "右クリックメニュー";
+"settings.menuScope" = "対象";
+"settings.menuSelection" = "ファイルとフォルダ";
+"settings.menuBackground" = "余白";
+"settings.menuDivider" = "区切り線";
+"settings.menuHelp" = "ドラッグか矢印ボタンで並べ替えます。フォルダ専用の項目は、フォルダを1つだけ選んだときに表示されます。";
+"settings.menuAdd" = "項目を追加";
+"settings.menuRemove" = "選択した項目を削除";
 "settings.menuUp" = "上へ移動";
 "settings.menuDown" = "下へ移動";
+"settings.menuReset" = "初期状態に戻す";
 
 "action.cancel" = "キャンセル";
 "action.delete" = "削除";
