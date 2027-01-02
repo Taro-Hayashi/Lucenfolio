@@ -30,6 +30,19 @@ final class TransferTests: XCTestCase {
         try String(contentsOf: root.appendingPathComponent(name), encoding: .utf8)
     }
 
+    func testMovingSelectionRevealsSelectedItem() async throws {
+        for name in ["a", "b", "c"] { try file(name) }
+        await MainActor.run {
+            let model = BrowserModel(start: root)
+            XCTAssertNil(model.revealed)
+            for (offset, name) in [(1, "a"), (1, "b"), (1, "c"), (1, "c"), (-1, "b")] {
+                model.moveSelection(by: offset)
+                XCTAssertEqual(model.revealed?.lastPathComponent, name)
+                XCTAssertEqual(model.selection, model.revealed.map { [$0] })
+            }
+        }
+    }
+
     func testTrashCancellationInvalidatesOnlyThatRequest() async throws {
         let item = try file("a")
         let other = try file("b")

@@ -10,25 +10,28 @@ struct FileIconView: View {
 
     var body: some View {
         GeometryReader { geo in
-            ScrollView {
-                LazyVGrid(columns: columns, spacing: 12) {
-                    ForEach(model.items) { item in
-                        cell(item)
-                            .background(GeometryReader { cell in
-                                Color.clear.preference(key: ItemFrameKey.self, value: [item.id: cell.frame(in: .named(Self.space))])
-                            })
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVGrid(columns: columns, spacing: 12) {
+                        ForEach(model.items) { item in
+                            cell(item)
+                                .background(GeometryReader { cell in
+                                    Color.clear.preference(key: ItemFrameKey.self, value: [item.id: cell.frame(in: .named(Self.space))])
+                                })
+                        }
                     }
+                    .scrollTargetLayout()
+                    .padding(12)
+                    // 中身が短いときは表示領域まで埋める（余白のクリックで選択解除、ドラッグでラバーバンド選択）
+                    .frame(minWidth: geo.size.width, minHeight: geo.size.height, alignment: .top)
+                    .coordinateSpace(name: Self.space)
+                    .onPreferenceChange(ItemFrameKey.self) { frames = $0 }
+                    .background(RubberBandView(band: band, model: model))
+                    .overlay { RubberBandOverlay(band: band) }
                 }
-                .scrollTargetLayout()
-                .padding(12)
-                // 中身が短いときは表示領域まで埋める（余白のクリックで選択解除、ドラッグでラバーバンド選択）
-                .frame(minWidth: geo.size.width, minHeight: geo.size.height, alignment: .top)
-                .coordinateSpace(name: Self.space)
-                .onPreferenceChange(ItemFrameKey.self) { frames = $0 }
-                .background(RubberBandView(band: band, model: model))
-                .overlay { RubberBandOverlay(band: band) }
+                .scrollPosition(id: $model.scrollAnchor, anchor: .top)
+                .onChange(of: model.revealed) { _, id in if let id { proxy.scrollTo(id) } }
             }
-            .scrollPosition(id: $model.scrollAnchor, anchor: .top)
         }
         .contextMenu { BackgroundMenu(model: model) }
         .onAppear {

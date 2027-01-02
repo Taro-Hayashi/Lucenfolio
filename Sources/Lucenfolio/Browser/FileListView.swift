@@ -26,30 +26,33 @@ struct FileListView: View {
                             .onAppear { headerHeight = header.size.height }
                             .onChange(of: header.size.height) { _, height in headerHeight = height }
                     })
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(model.items) { item in
-                            FileRow(item: item, model: model, columns: columns, width: width, band: band)
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(spacing: 0) {
+                            ForEach(model.items) { item in
+                                FileRow(item: item, model: model, columns: columns, width: width, band: band)
+                            }
                         }
+                        .scrollTargetLayout()
+                        .padding(.horizontal, 6)
+                        .padding(.bottom, 6)
+                        // 中身が短いときは表示領域まで埋める（余計にスクロールできないようにしつつ、余白のクリックで選択解除）
+                        .frame(minWidth: geo.size.width, maxWidth: geo.size.width, minHeight: max(geo.size.height - headerHeight, 0), alignment: .top)
+                        // 余白のクリックで選択解除、ドラッグでラバーバンド選択
+                        .background(RubberBandView(band: band, model: model))
+                        .overlay { RubberBandOverlay(band: band) }
+                        .background(ScrollViewProbe(box: scrollBox))
+                        .onAppear { band.hits = { rowsHit(by: $0) } }
                     }
-                    .scrollTargetLayout()
-                    .padding(.horizontal, 6)
-                    .padding(.bottom, 6)
-                    // 中身が短いときは表示領域まで埋める（余計にスクロールできないようにしつつ、余白のクリックで選択解除）
-                    .frame(minWidth: geo.size.width, maxWidth: geo.size.width, minHeight: max(geo.size.height - headerHeight, 0), alignment: .top)
-                    // 余白のクリックで選択解除、ドラッグでラバーバンド選択
-                    .background(RubberBandView(band: band, model: model))
-                    .overlay { RubberBandOverlay(band: band) }
-                    .background(ScrollViewProbe(box: scrollBox))
-                    .onAppear { band.hits = { rowsHit(by: $0) } }
+                    .scrollPosition(id: $model.scrollAnchor, anchor: .top)
+                    // SwiftUI にはスクロールバーなしで幅いっぱいに組ませ、AppKit 側で重ねて表示するスクロールバーだけを足す。
+                    // システム設定が「常に表示」でも Finder のように重なり、スクロールバーで列の位置がずれない
+                    .scrollIndicators(.hidden)
+                    // 「常に表示」の設定なら、幅を取らない自前のスクロールバーを右端に重ねて常時出す（列の位置は変わらない）
+                    // 行以外の場所の右クリック（行は自分のメニューを出す）
+                    .contextMenu { BackgroundMenu(model: model) }
+                    .onChange(of: model.revealed) { _, id in if let id { proxy.scrollTo(id) } }
                 }
-                .scrollPosition(id: $model.scrollAnchor, anchor: .top)
-                // SwiftUI にはスクロールバーなしで幅いっぱいに組ませ、AppKit 側で重ねて表示するスクロールバーだけを足す。
-                // システム設定が「常に表示」でも Finder のように重なり、スクロールバーで列の位置がずれない
-                .scrollIndicators(.hidden)
-                // 「常に表示」の設定なら、幅を取らない自前のスクロールバーを右端に重ねて常時出す（列の位置は変わらない）
-                // 行以外の場所の右クリック（行は自分のメニューを出す）
-                .contextMenu { BackgroundMenu(model: model) }
             }
             // 幅を取らない半透明の自前スクロールバーを右端に重ねる（列の位置は変わらない）。
             // システム設定が「常に表示」なら常時、「スクロール時」ならスクロール中とマウスを乗せた間だけ出す。

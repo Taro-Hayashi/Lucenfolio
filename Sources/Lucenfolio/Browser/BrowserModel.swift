@@ -44,6 +44,8 @@ final class BrowserModel: Identifiable {
         didSet { if viewStyle == .icons, !expanded.isEmpty { expanded.removeAll(); reload() } }
     }
     var showHidden = false
+    /// キー操作で選択した項目。見える位置までスクロールする
+    private(set) var revealed: FileItem.ID?
     var errorMessage: String?
     var pendingDeletion: FileOperations.PendingDeletion?
     var accessDeniedFolder: URL?
@@ -265,6 +267,7 @@ final class BrowserModel: Identifiable {
         let next = min(max(base + offset, 0), items.count - 1)
         selection = [items[next].id]
         anchor = items[next].id
+        revealed = items[next].id
     }
 
     private static func isAccessDenied(_ error: Error) -> Bool {
