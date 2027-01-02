@@ -38,4 +38,64 @@ final class OptionsTests: XCTestCase {
         XCTAssertEqual(stem(root.appendingPathComponent("写真👍.png")), "写真👍")
     }
 
+    // MARK: 状態の記憶
+
+    @MainActor func testNewTabsUseTheLastDisplayOptions() async {
+        let model = BrowserModel(start: root, defaults: defaults)
+        XCTAssertEqual(model.display, DisplayOptions())
+        model.toggleHidden()
+        model.viewStyle = .icons
+        model.setSort(key: .size, ascending: false)
+        let next = BrowserModel(start: root, defaults: defaults)
+        XCTAssertEqual(next.display, DisplayOptions(viewStyle: .icons, sortKey: .size, ascending: false, showHidden: true))
+        XCTAssertTrue(next.items.contains { $0.name == ".hidden" })
+        // 復元したタブの表示方法は、次のタブの初期値を変えない
+        let restored = BrowserModel(start: root, display: DisplayOptions(), defaults: defaults)
+        XCTAssertEqual(restored.display, DisplayOptions())
+        XCTAssertEqual(DisplayOptions.load(from: defaults), next.display)
+    }
+
+    @MainActor func testSessionIsRestoredByTheFirstWindowOnly() async throws {
+        _ = NSApplication.shared
+        let host = NSWindow()
+        host.isReleasedWhenClosed = false
+        let center = NotificationCenter.default
+        let state = WindowState(defaults: defaults, start: root)
+        state.hostWindow = host
+        center.post(name: NSWindow.didBecomeKeyNotification, object: host)
+        state.setLayout(.vertical)
+        state.panes[0].newTab(at: child)
+        state.panes[1].selected.go(to: child)
+        state.panes[1].selected.toggleHidden()
+        state.activate(state.panes[1])
+        state.paneSplit = 321
+        try await Task.sleep(for: .milliseconds(50))
+
+        // 開いているウインドウがある間の追加のウインドウは引き継がない
+        XCTAssertEqual(WindowState(defaults: defaults, start: root).activeModel.current, root)
+
+        center.post(name: NSWindow.willCloseNotification, object: host)
+        let restored = WindowState(defaults: defaults, start: root)
+        XCTAssertEqual(restored.layout, .vertical)
+        XCTAssertEqual(restored.paneSplit, 321)
+        XCTAssertTrue(restored.activePane === restored.panes[1])
+        XCTAssertEqual(names(restored.panes[0].tabs.map(\.current)), names([root, child]))
+        XCTAssertEqual(restored.panes[0].selectedIndex, 1)
+        XCTAssertEqual(restored.activeModel.current.path, child.path)
+        XCTAssertTrue(restored.activeModel.showHidden)
+        XCTAssertFalse(restored.panes[0].selected.showHidden)
+
+        // なくなったフォルダは開始フォルダで開く
+        try FileManager.default.removeItem(at: child)
+        let fallback = WindowState(defaults: defaults, start: root)
+        XCTAssertEqual(fallback.activeModel.current, root)
+        XCTAssertNil(fallback.activeModel.errorMessage)
+
+        defaults.set(false, forKey: SettingsKey.restoreSession)
+        XCTAssertEqual(WindowState(defaults: defaults, start: root).panes[0].tabs.count, 1)
+        defaults.set(true, forKey: SettingsKey.restoreSession)
+        defaults.set(Data("broken".utf8), forKey: SettingsKey.session)
+        XCTAssertEqual(WindowState(defaults: defaults, start: root).panes[0].tabs.count, 1)
+    }
+
 }

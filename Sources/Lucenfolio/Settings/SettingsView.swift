@@ -7,6 +7,7 @@ struct SettingsView: View {
     @AppStorage(AppIcon.key) private var appIcon = AppIcon.dark
     @AppStorage(SettingsKey.foldersFirst) private var foldersFirst = true
     @AppStorage(SettingsKey.reverseTabScroll) private var reverseTabScroll = false
+    @AppStorage(SettingsKey.restoreSession) private var restoreSession = true
     @AppStorage(SettingsKey.renameStemOnly) private var renameStemOnly = true
 
     var body: some View {
@@ -52,6 +53,7 @@ struct SettingsView: View {
             .pickerStyle(.segmented)
             .onChange(of: appIcon) { _, _ in AppIcon.apply() }
             Toggle(localized("settings.foldersFirst"), isOn: $foldersFirst)
+            Toggle(localized("settings.restoreSession"), isOn: $restoreSession)
             Toggle(localized("settings.renameStemOnly"), isOn: $renameStemOnly)
             Toggle(localized("settings.reverseScroll"), isOn: $reverseTabScroll)
                 .help(localized("settings.reverseScrollHelp"))

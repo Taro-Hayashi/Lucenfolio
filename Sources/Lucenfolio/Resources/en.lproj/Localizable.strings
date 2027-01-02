@@ -84,6 +84,7 @@
 "settings.foldersFirst" = "Keep folders on top when sorting by name";
 "settings.reverseScroll" = "Reverse tab bar scrolling";
 "settings.reverseScrollHelp" = "Reverse both vertical and horizontal wheel scrolling when tabs extend beyond the tab bar.";
+"settings.restoreSession" = "Reopen tabs and folders from last time at launch";
 "settings.renameStemOnly" = "Exclude the extension from the selection when renaming";
 
 "action.cancel" = "Cancel";

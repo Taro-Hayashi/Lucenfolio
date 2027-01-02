@@ -1,9 +1,9 @@
 import AppKit
 import Observation
 
-enum ViewStyle: String { case list, icons }
+enum ViewStyle: String, Codable { case list, icons }
 
-enum SortKey: CaseIterable {
+enum SortKey: String, Codable, CaseIterable {
     case name, modified, size, kind
 
     var title: String {
@@ -43,9 +43,14 @@ final class BrowserModel: Identifiable {
     private var anchor: FileItem.ID?
     var viewStyle = ViewStyle.list {
         // アイコン表示には階層がないので、展開を畳んでから切り替える
-        didSet { if viewStyle == .icons, !expanded.isEmpty { expanded.removeAll(); reload() } }
+        didSet {
+            if viewStyle == .icons, !expanded.isEmpty { expanded.removeAll(); reload() }
+            saveDisplay()
+        }
     }
-    var showHidden = false
+    var showHidden = false {
+        didSet { saveDisplay() }
+    }
     /// キー操作で選択した項目。見える位置までスクロールする
     private(set) var revealed: FileItem.ID?
     /// 選択解除後に同じ項目を選び直したときも、一覧にスクロールを要求する。
@@ -65,14 +70,24 @@ final class BrowserModel: Identifiable {
     /// フォルダを新規タブで開く（所属するペインが設定する）
     var openInNewTab: ((URL) -> Void)?
 
+    @ObservationIgnored private let defaults: UserDefaults
     private var back: [URL] = []
     private var forward: [URL] = []
     @ObservationIgnored private var watchers: [URL: DispatchSourceFileSystemObject] = [:]
     @ObservationIgnored private var pendingReload: Task<Void, Never>?
     @ObservationIgnored private var settingsObserver: NSObjectProtocol?
 
-    init(start: URL = FileManager.default.homeDirectoryForCurrentUser) {
+    /// display を省くと、最後に選んだ表示方法で始める
+    init(start: URL = FileManager.default.homeDirectoryForCurrentUser, display: DisplayOptions? = nil,
+         defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         current = start
+        let display = display ?? DisplayOptions.load(from: defaults)
+        viewStyle = display.viewStyle
+        sortKey = display.sortKey
+        ascending = display.ascending
+        showHidden = display.showHidden
+        savesDisplay = true
         reload()
         settingsObserver = NotificationCenter.default.addObserver(
             forName: UserDefaults.didChangeNotification, object: nil, queue: .main
@@ -90,6 +105,13 @@ final class BrowserModel: Identifiable {
         pendingReload?.cancel()
         for source in watchers.values { source.cancel() }
     }
+
+    var display: DisplayOptions {
+        DisplayOptions(viewStyle: viewStyle, sortKey: sortKey, ascending: ascending, showHidden: showHidden)
+    }
+    /// 保存した値を初期化で入れる間は、書き戻さない
+    @ObservationIgnored private var savesDisplay = false
+    private func saveDisplay() { if savesDisplay { display.save(to: defaults) } }
 
     /// 名前順のときフォルダを先頭にまとめるか（設定を写した値）
     private var foldersFirst = BrowserModel.foldersFirstSetting
@@ -191,6 +213,7 @@ final class BrowserModel: Identifiable {
     /// 同じ列なら昇順・降順を切り替え、違う列なら昇順で並べ替える
     func sort(by key: SortKey) {
         if sortKey == key { ascending.toggle() } else { sortKey = key; ascending = true }
+        saveDisplay()
         reload()
     }
 
@@ -198,6 +221,7 @@ final class BrowserModel: Identifiable {
     func setSort(key: SortKey? = nil, ascending: Bool? = nil) {
         sortKey = key ?? sortKey
         self.ascending = ascending ?? self.ascending
+        saveDisplay()
         reload()
     }
 

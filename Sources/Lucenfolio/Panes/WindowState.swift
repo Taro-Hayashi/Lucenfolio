@@ -1,7 +1,7 @@
 import AppKit
 import Observation
 
-enum PaneLayout: String, CaseIterable, Identifiable {
+enum PaneLayout: String, Codable, CaseIterable, Identifiable {
     case single, vertical, horizontal
     var id: String { rawValue }
     var label: String {
@@ -39,11 +39,57 @@ final class WindowState {
                     center.addObserver(self, selector: #selector(fullScreenChanged(_:)), name: name, object: hostWindow)
                 }
             }
+            for (name, action) in [(NSWindow.didBecomeKeyNotification, #selector(windowBecameKey)),
+                                   (NSWindow.willCloseNotification, #selector(windowWillClose))] {
+                if let oldValue { center.removeObserver(self, name: name, object: oldValue) }
+                if let hostWindow { center.addObserver(self, selector: action, name: name, object: hostWindow) }
+            }
+            guard let hostWindow else { return }
+            Self.open.add(self)
+            if Self.current == nil || hostWindow.isKeyWindow { Self.current = self }
+            if !tracking { trackSession() }
         }
     }
 
     @objc private func fullScreenChanged(_ notification: Notification) {
         isFullScreen = notification.name == NSWindow.didEnterFullScreenNotification
+    }
+
+    // MARK: 次の起動のための状態の保存
+
+    /// 開いているウインドウ。最初の 1 枚だけが前回の状態を引き継ぎ、追加のウインドウはホームから始める
+    private static let open = NSHashTable<WindowState>.weakObjects()
+    /// 最後に使ったウインドウ。この状態を保存する
+    private static weak var current: WindowState?
+    @ObservationIgnored private var tracking = false
+    @ObservationIgnored private var savedSession: WindowSession?
+
+    @objc private func windowBecameKey() {
+        Self.open.add(self)
+        Self.current = self
+        saveSession()
+    }
+
+    @objc private func windowWillClose() { Self.open.remove(self) }
+
+    private var session: WindowSession {
+        WindowSession(layout: layout, panes: panes.map(\.session), active: activeIndex, split: paneSplit)
+    }
+
+    /// 保存する値のどれかが変わるたびに書き込む
+    private func trackSession() {
+        tracking = true
+        withObservationTracking { saveSession() } onChange: { [weak self] in
+            Task { @MainActor in self?.trackSession() }
+        }
+    }
+
+    private func saveSession() {
+        // 最後に使ったウインドウでなくても、変化を追い続けるために値は読む
+        let session = session
+        guard Self.current === self, session != savedSession else { return }
+        savedSession = session
+        session.save(to: defaults)
     }
 
     private(set) var activeIndex = 0
@@ -67,8 +113,15 @@ final class WindowState {
         layout = defaults.string(forKey: SettingsKey.paneLayout).flatMap(PaneLayout.init) ?? .single
         let width = defaults.double(forKey: SettingsKey.sidebarWidth)
         sidebarWidth = width > 0 ? width : 190
-        panes = [PaneState(start: start, window: self)]
-        if layout != .single { panes.append(PaneState(start: start, window: self)) }
+        if Self.open.allObjects.isEmpty, let session = WindowSession.load(from: defaults) {
+            layout = session.layout
+            panes = session.panes.map { PaneState(session: $0, fallback: start, window: self, defaults: defaults) }
+            activeIndex = min(max(session.active, 0), panes.count - 1)
+            paneSplit = session.split
+            return
+        }
+        panes = [PaneState(start: start, window: self, defaults: defaults)]
+        if layout != .single { panes.append(PaneState(start: start, window: self, defaults: defaults)) }
     }
 
     func setLayout(_ newLayout: PaneLayout) {
@@ -80,7 +133,7 @@ final class WindowState {
             keepOnly(first)
             return
         } else if panes.count < 2 {
-            panes.append(PaneState(start: activeModel.current, window: self))
+            panes.append(PaneState(start: activeModel.current, window: self, defaults: defaults))
         }
         paneSplit = 0
         layout = newLayout

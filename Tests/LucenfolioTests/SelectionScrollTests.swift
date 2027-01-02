@@ -21,7 +21,11 @@ final class SelectionScrollTests: XCTestCase {
             try fm.createDirectory(at: folder.appendingPathComponent("item-\(n)"), withIntermediateDirectories: false)
         }
 
-        let model = BrowserModel(start: folder)
+        // 表示方法の保存が、ほかのテストに影響しないようにする
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        let model = BrowserModel(start: folder, defaults: defaults)
         model.viewStyle = style
         let last = try XCTUnwrap(model.items.last).id
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 240),

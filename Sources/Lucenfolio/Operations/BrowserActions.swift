@@ -130,6 +130,11 @@ extension BrowserModel {
 
     func cancelRename() { renaming = nil }
 
+    func toggleHidden() {
+        showHidden.toggle()
+        reload()
+    }
+
     /// ドロップの瞬間にドラッグ用ペーストボードを直接読んで受け取る。
     /// 写真.app は file URL も載せるが、その先は保護されたライブラリ内で読めないので promise を優先する
     func dropFromDragPasteboard(into folder: URL) -> Bool {

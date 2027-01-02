@@ -133,7 +133,7 @@ struct BrowserCommands: Commands {
             Button(localized("menu.list")) { model?.viewStyle = .list }.keyboardShortcut("1")
             Button(localized("menu.icons")) { model?.viewStyle = .icons }.keyboardShortcut("2")
             Button(model?.showHidden == true ? localized("menu.hideHidden") : localized("menu.showHidden")) {
-                model.map { $0.showHidden.toggle(); $0.reload() }
+                model?.toggleHidden()
             }
             .keyboardShortcut(".", modifiers: [.command, .shift])
             Button(localized("menu.reload")) { model?.reload() }.keyboardShortcut("r")
