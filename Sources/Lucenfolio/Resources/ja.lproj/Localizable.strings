@@ -84,6 +84,7 @@
 "settings.foldersFirst" = "名前順でフォルダを常に先頭に表示";
 "settings.reverseScroll" = "タブバーのホイール方向を反転";
 "settings.reverseScrollHelp" = "タブが収まらないとき、縦・横のホイールでタブ一覧を動かす方向を反転します。";
+"settings.renameStemOnly" = "名称変更で拡張子を選択しない";
 
 "action.cancel" = "キャンセル";
 "action.delete" = "削除";

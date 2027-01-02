@@ -7,6 +7,7 @@ struct SettingsView: View {
     @AppStorage(AppIcon.key) private var appIcon = AppIcon.dark
     @AppStorage(SettingsKey.foldersFirst) private var foldersFirst = true
     @AppStorage(SettingsKey.reverseTabScroll) private var reverseTabScroll = false
+    @AppStorage(SettingsKey.renameStemOnly) private var renameStemOnly = true
 
     var body: some View {
         @Bindable var theme = ThemeSettings.shared
@@ -51,6 +52,7 @@ struct SettingsView: View {
             .pickerStyle(.segmented)
             .onChange(of: appIcon) { _, _ in AppIcon.apply() }
             Toggle(localized("settings.foldersFirst"), isOn: $foldersFirst)
+            Toggle(localized("settings.renameStemOnly"), isOn: $renameStemOnly)
             Toggle(localized("settings.reverseScroll"), isOn: $reverseTabScroll)
                 .help(localized("settings.reverseScrollHelp"))
         }

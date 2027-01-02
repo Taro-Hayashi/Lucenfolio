@@ -20,6 +20,12 @@ struct FileItem: Identifiable, Hashable {
     var isBrowsable: Bool { isDirectory && !isPackage }
     var sizeText: String { isDirectory ? "--" : localizedByteCount(size) }
 
+    /// 名前変更で最初に選択する範囲。Finder と同じく拡張子を除く。フォルダと「.gitignore」のような名前は全体にする
+    var stemRange: NSRange {
+        let name = url.lastPathComponent as NSString
+        return NSRange(location: 0, length: isBrowsable ? name.length : (name.deletingPathExtension as NSString).length)
+    }
+
     var icon: NSImage {
         let key = url as NSURL
         if let cached = iconCache.object(forKey: key) { return cached }

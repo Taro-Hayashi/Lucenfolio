@@ -95,4 +95,6 @@ enum SettingsKey {
     static let reverseTabScroll = "reverseTabScroll"
     /// パスバーを表示する（既定はオフ）
     static let showPathBar = "showPathBar"
+    /// 名前変更を始めたとき、拡張子を選択から外す（既定はオン）
+    static let renameStemOnly = "renameStemOnly"
 }

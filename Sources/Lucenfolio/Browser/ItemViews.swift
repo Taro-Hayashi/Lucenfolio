@@ -20,9 +20,21 @@ struct ItemNameView: View {
                 .onSubmit { model.finishRename() }
                 .onExitCommand { model.cancelRename() }
                 // 別の場所のクリックやウインドウの切り替えでフォーカスが外れたら確定する（Finder と同じ）
-                .onChange(of: focused) { _, focused in if !focused { model.finishRename() } }
+                .onChange(of: focused) { _, focused in
+                    if focused { selectStem() } else { model.finishRename() }
+                }
         } else {
             Text(item.name).lineLimit(1).truncationMode(.middle)
+        }
+    }
+
+    /// テキスト欄はフォーカスを得ると全体を選択するので、その後で拡張子を選択から外す
+    private func selectStem() {
+        guard UserDefaults.standard.object(forKey: SettingsKey.renameStemOnly) as? Bool ?? true else { return }
+        let name = item.url.lastPathComponent
+        DispatchQueue.main.async {
+            guard let editor = NSApp.keyWindow?.firstResponder as? NSTextView, editor.string == name else { return }
+            editor.setSelectedRange(item.stemRange)
         }
     }
 }
