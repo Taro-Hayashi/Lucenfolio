@@ -32,6 +32,7 @@
 "menu.tabBar" = "Show Tab Bar";
 "menu.hidePath" = "Hide Path Bar";
 "menu.showPath" = "Show Path Bar";
+"menu.shareSidebar" = "Share Sidebar";
 "menu.openTab" = "Open in New Tab";
 "menu.addSidebar" = "Add to Sidebar";
 "menu.removeSidebar" = "Remove from Sidebar";

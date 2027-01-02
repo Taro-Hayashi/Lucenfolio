@@ -1,5 +1,24 @@
 import SwiftUI
 
+/// 個別表示ではペイン内、共有表示では分割領域全体の左側に置く。
+struct SidebarSplit<Content: View>: View {
+    let model: BrowserModel?
+    @Bindable var window: WindowState
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        if let model {
+            SplitPair(axis: .horizontal, firstSize: $window.sidebarWidth, minFirst: 120, minSecond: 300) {
+                SidebarView(model: model, window: window)
+            } second: {
+                content()
+            }
+        } else {
+            content()
+        }
+    }
+}
+
 struct SidebarView: View {
     let model: BrowserModel
     let window: WindowState
@@ -161,7 +180,10 @@ private struct SidebarRow<Menu: View>: View {
         .contentShape(Rectangle())
         .padding(.horizontal, 6)
         .background(targeted ? Theme.dropTarget : isCurrent ? Theme.selected : .clear, in: .rect(cornerRadius: 5))
-        .onTapGesture { model.go(to: url) }
+        .onTapGesture {
+            model.go(to: url)
+            model.requestFocus()
+        }
         .contextMenu { menu() }
         .fileDrop(model: model, into: url, isTargeted: $targeted)
     }

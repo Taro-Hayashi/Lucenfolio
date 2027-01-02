@@ -32,6 +32,7 @@
 "menu.tabBar" = "タブバーを表示";
 "menu.hidePath" = "パスバーを隠す";
 "menu.showPath" = "パスバーを表示";
+"menu.shareSidebar" = "サイドバーを共有";
 "menu.openTab" = "新規タブで開く";
 "menu.addSidebar" = "サイドバーに追加";
 "menu.removeSidebar" = "サイドバーから削除";

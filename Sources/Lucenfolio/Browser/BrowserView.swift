@@ -5,7 +5,7 @@ struct BrowserContentView<TabBar: View>: View {
     let model: BrowserModel
     /// 活性ペインのタブかどうか（表示時にフォーカスを取るのは活性ペインだけ）
     let isActive: Bool
-    /// サイドバーの幅はウィンドウ内の全ペインで共有する
+    let showsSidebar: Bool
     let window: WindowState
     @ViewBuilder let tabBar: () -> TabBar
     /// キー操作のフォーカスを得たときに呼ぶ（ペインの活性化）
@@ -20,10 +20,7 @@ struct BrowserContentView<TabBar: View>: View {
     }
 
     var body: some View {
-        @Bindable var window = window
-        SplitPair(axis: .horizontal, firstSize: $window.sidebarWidth, minFirst: 120, minSecond: 300, dividerStyle: .line) {
-            SidebarView(model: model, window: window)
-        } second: {
+        SidebarSplit(model: showsSidebar ? model : nil, window: window) {
             VStack(spacing: 0) {
                 // 分割中の操作対象を示す線は、タブの上余白に重ねず独立した行にする。
                 if window.layout != .single {

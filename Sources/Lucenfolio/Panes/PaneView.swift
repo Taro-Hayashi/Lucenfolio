@@ -4,11 +4,12 @@ import SwiftUI
 struct PaneView: View {
     let pane: PaneState
     let window: WindowState
+    var showsSidebar = true
 
     private var isActive: Bool { window.activePane === pane }
 
     var body: some View {
-        BrowserContentView(model: pane.selected, isActive: isActive, window: window) {
+        BrowserContentView(model: pane.selected, isActive: isActive, showsSidebar: showsSidebar, window: window) {
             TabBarView(pane: pane, window: window)
         } onActivate: {
             window.activate(pane)

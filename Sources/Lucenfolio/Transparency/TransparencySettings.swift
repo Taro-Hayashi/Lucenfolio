@@ -87,6 +87,7 @@ enum SettingsKey {
     static let hiddenVolumes = "sidebarHiddenVolumes"
     static let paneLayout = "paneLayout"
     static let sidebarWidth = "sidebarWidth"
+    static let shareSidebar = "shareSidebar"
     /// 名前順のとき、フォルダを先頭にまとめる（既定はオン）
     static let foldersFirst = "foldersFirstByName"
     /// タブが1枚のペインでもタブバーを表示する。

@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import XCTest
 @testable import Lucenfolio
 
@@ -67,6 +68,49 @@ final class PaneTests: XCTestCase {
         XCTAssertTrue(right.selected === active)
         left.selectPrevious()
         XCTAssertTrue(window.activeModel === original)
+    }
+
+    @MainActor func testSharingSidebarAcrossBothSplitDirections() async throws {
+        _ = NSApplication.shared
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        let state = makeWindow()
+        state.setLayout(.vertical)
+        state.activateOtherPane()
+        let active = state.activeModel
+        let bounds = NSRect(x: 0, y: 0, width: 1040, height: 480)
+        let window = NSWindow(contentRect: bounds, styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let view = NSHostingView(rootView: WindowPanes(window: state).defaultAppStorage(defaults))
+        window.contentView = view
+
+        func alpha(_ x: CGFloat, _ y: CGFloat) throws -> CGFloat {
+            window.layoutIfNeeded()
+            let image = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+            view.cacheDisplay(in: view.bounds, to: image)
+            let scale = CGFloat(image.pixelsWide) / view.bounds.width
+            return try XCTUnwrap(image.colorAt(x: Int(x * scale), y: Int(y * scale))).alphaComponent
+        }
+
+        // 左右分割では、右のサイドバーだった位置に操作対象の線が伸びる。
+        await Task.yield()
+        let sidebar = try alpha(4, 1)
+        XCTAssertEqual(try alpha(650, 1), sidebar)
+        defaults.set(true, forKey: SettingsKey.shareSidebar)
+        await Task.yield()
+        XCTAssertEqual(try alpha(650, 1), 1)
+        XCTAssertTrue(state.activeModel === active)
+
+        // 上下分割では、共有時だけ仕切りがサイドバーの手前で止まる。
+        state.setLayout(.horizontal)
+        await Task.yield()
+        XCTAssertEqual(try alpha(4, 240), sidebar)
+        XCTAssertEqual(try alpha(210, 245), 1)
+        XCTAssertTrue(state.activeModel === active)
+        defaults.set(false, forKey: SettingsKey.shareSidebar)
+        await Task.yield()
+        XCTAssertGreaterThan(try alpha(4, 240), sidebar)
+        XCTAssertTrue(state.activeModel === active)
     }
 
     @MainActor func testUnsplitKeepsOnlySelectedTabOfLeftOrTopPane() async {

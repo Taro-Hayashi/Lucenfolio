@@ -10,30 +10,7 @@ struct WindowView: View {
         let model = window.activeModel
         VStack(spacing: 0) {
             Theme.paneDividerBorder.frame(height: SplitDivider.Style.line.thickness)
-            Group {
-                switch window.layout {
-                case .single:
-                    pane(0)
-                case .vertical, .horizontal:
-                    GeometryReader { geo in
-                        let axis: Axis = window.layout == .vertical ? .horizontal : .vertical
-                        let dividerStyle: SplitDivider.Style = .bar
-                        let total = axis == .horizontal ? geo.size.width : geo.size.height
-                        // 左右分割でも各ペインにサイドバーとタブ1枚、追加ボタンの幅を残す。
-                        let minimum: CGFloat = axis == .horizontal ? 250 : 160
-                        SplitPair(axis: axis, firstSize: Binding(
-                            get: { window.paneSplit > 0 ? window.paneSplit : (total - dividerStyle.thickness) / 2 },
-                            set: { window.paneSplit = $0 }
-                        ), minFirst: minimum, minSecond: minimum, dividerStyle: dividerStyle, onDoubleClick: {
-                            window.paneSplit = 0
-                        }) {
-                            pane(0)
-                        } second: {
-                            pane(1)
-                        }
-                    }
-                }
-            }
+            WindowPanes(window: window)
             TransferProgressView()
         }
         .navigationTitle(model.title)
@@ -53,13 +30,6 @@ struct WindowView: View {
         .sheet(isPresented: $window.showingGoToFolder) { GoToFolderView(model: model) }
         // Dock のクリックで新しいウィンドウを出せるように、開く手段を AppDelegate に渡す
         .onAppear { AppDelegate.openNewWindow = { openWindow(id: "main") } }
-    }
-
-    private func pane(_ index: Int) -> some View {
-        let pane = window.panes[min(index, window.panes.count - 1)]
-        return PaneView(pane: pane, window: window)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .id(pane.id)
     }
 
     @ToolbarContentBuilder
@@ -101,6 +71,52 @@ struct WindowView: View {
 
     private var toolbarDivider: some View {
         Theme.border.frame(width: 1, height: 18).padding(.horizontal, 4)
+    }
+}
+
+/// 共有サイドバーはペインのクリックによる活性化の対象外にする。
+struct WindowPanes: View {
+    let window: WindowState
+    @AppStorage(SettingsKey.shareSidebar) private var shareSidebar = false
+
+    private var sharesSidebar: Bool { shareSidebar && window.layout != .single }
+
+    var body: some View {
+        SidebarSplit(model: sharesSidebar ? window.activeModel : nil, window: window) {
+            switch window.layout {
+            case .single:
+                pane(0)
+            case .vertical, .horizontal:
+                splitPanes
+            }
+        }
+    }
+
+    private var splitPanes: some View {
+        GeometryReader { geo in
+            let axis: Axis = window.layout == .vertical ? .horizontal : .vertical
+            let dividerStyle: SplitDivider.Style = .bar
+            let total = axis == .horizontal ? geo.size.width : geo.size.height
+            // 共有時はタブ1枚と追加ボタンの幅を確保し、個別表示ではサイドバーの幅も残す。
+            let minimum: CGFloat = axis == .horizontal ? (sharesSidebar ? 130 : 250) : 160
+            SplitPair(axis: axis, firstSize: Binding(
+                get: { window.paneSplit > 0 ? window.paneSplit : (total - dividerStyle.thickness) / 2 },
+                set: { window.paneSplit = $0 }
+            ), minFirst: minimum, minSecond: minimum, dividerStyle: dividerStyle, onDoubleClick: {
+                window.paneSplit = 0
+            }) {
+                pane(0)
+            } second: {
+                pane(1)
+            }
+        }
+    }
+
+    private func pane(_ index: Int) -> some View {
+        let pane = window.panes[min(index, window.panes.count - 1)]
+        return PaneView(pane: pane, window: window, showsSidebar: !sharesSidebar)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .id(pane.id)
     }
 }
 
